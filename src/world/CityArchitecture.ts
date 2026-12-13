@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { landmarkAt, loadBlenderBuildings } from './BlenderBuildings.ts';
 import { buildStorefront, SHOP_CEILING, type StorefrontPalette } from './Storefront.ts';
 
 export type Quarter = 'brick' | 'office' | 'retail' | 'laneways' | 'terraces';
@@ -10,7 +11,7 @@ type Sink = {
   emissives: THREE.MeshStandardMaterial[];
 };
 type Stamp = [x: number, y: number, z: number, w: number, h: number, d: number, yaw: number];
-type Batch = { geometry: THREE.BufferGeometry; material: THREE.Material; shadows: boolean; stamps: Stamp[] };
+type Batch = { geometry: THREE.BufferGeometry; material: THREE.Material; shadows: boolean; stamps: Stamp[]; fallback: Stamp[] };
 
 export function districtAt(x: number, z: number, ginza: boolean): Quarter {
   if (ginza) {
@@ -37,6 +38,8 @@ export class CityArchitecture {
   private readonly signPlane = new THREE.PlaneGeometry();
   private readonly arrow = this.makeArrow();
   private readonly arch = this.makeArch();
+  private readonly landmarks: NonNullable<ReturnType<typeof landmarkAt>>[] = [];
+  private fallbackLot = false;
   private readonly batches = new Map<string, Batch>();
   private readonly metal: THREE.MeshStandardMaterial;
   private readonly pale: THREE.MeshStandardMaterial;
@@ -100,10 +103,10 @@ export class CityArchitecture {
     const key = `${geo.id}:${mat.id}:${shadows}`;
     let b = this.batches.get(key);
     if (!b) {
-      b = { geometry: geo, material: mat, shadows, stamps: [] };
+      b = { geometry: geo, material: mat, shadows, stamps: [], fallback: [] };
       this.batches.set(key, b);
     }
-    b.stamps.push([x, y, z, w, h, d, yaw]);
+    (this.fallbackLot ? b.fallback : b.stamps).push([x, y, z, w, h, d, yaw]);
   }
 
   public block(minX: number, maxX: number, minZ: number, maxZ: number) {
@@ -116,6 +119,9 @@ export class CityArchitecture {
     const stationSide = style === 'brick' && centerZ > 0 && centerZ < 135 && centerX < 0;
     const ginzaCorner = style === 'retail' && centerX > 136 && centerX < 230 && centerZ < 0 && centerZ > -135;
     lots.forEach((p, i) => {
+      const landmark = landmarkAt(p.x, p.z, this.ginza);
+      if (landmark) this.landmarks.push(landmark);
+      this.fallbackLot = !!landmark;
       const seed = Math.sin(centerX * .138 + centerZ * .073 + i * 2.17) * 17371.587;
       const shape = seed - Math.floor(seed);
       if (stationSide && p.roadX > 0 && p.roadZ > 0) this.station(p);
@@ -125,6 +131,7 @@ export class CityArchitecture {
       else if (style === 'retail') this.retail(p, shape, i === 3 && shape > .29);
       else if (style === 'laneways' || style === 'terraces') this.lowRise(p, shape, style === 'terraces');
       else this.office(p, shape);
+      this.fallbackLot = false;
     });
   }
 
@@ -325,9 +332,14 @@ export class CityArchitecture {
 
   public flush() {
     const pivot = new THREE.Object3D();
+    const fallback: [THREE.InstancedMesh, number][] = [];
     for (const b of this.batches.values()) {
-      const mesh = new THREE.InstancedMesh(b.geometry,b.material,b.stamps.length);
-      b.stamps.forEach(([x,y,z,w,h,d,yaw],index) => {
+      // Append temporary geometry at the end so loading replaces it by changing
+      // instance counts, without re-uploading any vertex data or doubling draw calls.
+      const stamps = b.fallback.length ? b.stamps.concat(b.fallback) : b.stamps;
+      const mesh = new THREE.InstancedMesh(b.geometry,b.material,stamps.length);
+      if (b.fallback.length) fallback.push([mesh, b.stamps.length]);
+      stamps.forEach(([x,y,z,w,h,d,yaw],index) => {
         pivot.position.set(x,y,z);
         pivot.rotation.set(0,yaw,0);
         pivot.scale.set(w,h,d);
@@ -339,5 +351,11 @@ export class CityArchitecture {
       mesh.computeBoundingSphere();
       this.sink.root.add(mesh);
     }
+    void loadBlenderBuildings(this.sink, this.landmarks, () => {
+      for (const [mesh, count] of fallback) {
+        mesh.count = count;
+        if (!count) mesh.visible = false;
+      }
+    });
   }
 }

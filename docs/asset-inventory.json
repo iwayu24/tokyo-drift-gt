@@ -1,0 +1,440 @@
+{
+  "unit": "metre",
+  "polygonNotes": "一つの用途・親ノードを1型と数える。部品、色違い、自動配置回数は加算しない。タクシーは灯具を備えた派生型。",
+  "groups": [
+    {
+      "id": "city-kit",
+      "label": "街頭設備",
+      "source": "tools/build-city-kit.py",
+      "gameGlb": "public/models/city-kit.glb",
+      "items": [
+        {
+          "root": "Shelter",
+          "label": "バス停シェルター",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "Bicycle",
+          "label": "前かご付き自転車",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "Drinks",
+          "label": "飲料自販機",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "PostBox",
+          "label": "赤い郵便ポスト",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "Utility",
+          "label": "路側制御盤",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "Wayfinder",
+          "label": "歩行者案内標識",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "Tactile",
+          "label": "点字ブロック",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "city-service-kit",
+      "label": "搬入口・サービス設備",
+      "source": "tools/build-city-service-kit.py",
+      "gameGlb": "public/models/city-service-kit.glb",
+      "items": [
+        {
+          "root": "service_crates",
+          "label": "通い箱と木製パレット",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "service_cabinet",
+          "label": "路側配電キャビネット",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "service_condenser",
+          "label": "室外機",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "service_cart",
+          "label": "搬入かご台車",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "service_stop",
+          "label": "反射材付き車止め",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "ginza-planter",
+      "label": "銀座の植栽",
+      "source": "tools/build-ginza-street-furniture.py",
+      "gameGlb": "public/models/ginza-planter.glb",
+      "items": [
+        {
+          "root": "ginza-planter",
+          "label": "石製プランターと足元灯のセット",
+          "stages": [
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "traffic",
+      "label": "一般車",
+      "source": "tools/build-traffic.py",
+      "gameGlb": "public/models/traffic.glb",
+      "items": [
+        {
+          "root": "sedan",
+          "label": "セダン",
+          "stages": [
+            "tokyo",
+            "hakone",
+            "shonan",
+            "ginza",
+            "wangan",
+            "fuji",
+            "stunt"
+          ],
+          "state": "placed",
+          "note": "ステージにより交通の発生有無、距離によるLODが異なる。"
+        },
+        {
+          "root": "sedan_taxi",
+          "label": "タクシー（セダン派生）",
+          "stages": [
+            "tokyo",
+            "hakone",
+            "shonan",
+            "ginza",
+            "wangan",
+            "fuji",
+            "stunt"
+          ],
+          "state": "placed",
+          "note": "ステージにより交通の発生有無、距離によるLODが異なる。"
+        },
+        {
+          "root": "van",
+          "label": "軽バン",
+          "stages": [
+            "tokyo",
+            "hakone",
+            "shonan",
+            "ginza",
+            "wangan",
+            "fuji",
+            "stunt"
+          ],
+          "state": "placed",
+          "note": "ステージにより交通の発生有無、距離によるLODが異なる。"
+        }
+      ]
+    },
+    {
+      "id": "scenic-kit",
+      "label": "郊外・コース設備",
+      "source": "tools/build-scenic-kit.py",
+      "gameGlb": "public/models/scenic-kit.glb",
+      "items": [
+        {
+          "root": "mountain_mirror",
+          "label": "カーブミラー",
+          "stages": [
+            "hakone"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "mountain_map",
+          "label": "湖畔の木製案内板",
+          "stages": [
+            "hakone"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "coast_board_rack",
+          "label": "サーフボードラック",
+          "stages": [
+            "shonan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "coast_marker",
+          "label": "救助浮環マーカー",
+          "stages": [
+            "shonan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "bay_callbox",
+          "label": "非常電話ボックス",
+          "stages": [
+            "wangan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "bay_chevron",
+          "label": "反射板付き方向標",
+          "stages": [
+            "wangan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "snow_lantern",
+          "label": "雪の石灯籠",
+          "stages": [
+            "fuji"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "snow_guide",
+          "label": "雪道の反射ポール",
+          "stages": [
+            "fuji"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "stunt_marshal",
+          "label": "運営・計測ブース",
+          "stages": [
+            "stunt"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "stunt_barrier",
+          "label": "タイヤバリア",
+          "stages": [
+            "stunt"
+          ],
+          "state": "placed",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "city-buildings",
+      "label": "建物・街区",
+      "source": "tools/build-city-buildings.py",
+      "gameGlb": "public/models/city-buildings.glb",
+      "items": [
+        {
+          "root": "AsterTower",
+          "label": "段状の高層オフィス棟",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": "既存街区の指定区画を差し替え。"
+        },
+        {
+          "root": "NagiArcade",
+          "label": "角地の百貨店",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": "既存街区の指定区画を差し替え。"
+        },
+        {
+          "root": "TokiHall",
+          "label": "赤レンガの駅舎風建築",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": "既存街区の指定区画を差し替え。"
+        },
+        {
+          "root": "MidoriCourt",
+          "label": "植栽テラス付き低層棟",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": "既存街区の指定区画を差し替え。"
+        }
+      ]
+    }
+  ],
+  "backlog": {
+    "tokyo": [
+      "駅舎の別ウィングと駅前ロータリー",
+      "連絡橋・ピロティ・エントランス",
+      "地下鉄入口と階段",
+      "信号灯と実寸支柱",
+      "自動精算機と駐車場ゲート",
+      "街路樹の樹種違い",
+      "ごみ箱・植込み・排水枡",
+      "ビル屋上機械室とダクト",
+      "駅前街灯・消火栓"
+    ],
+    "ginza": [
+      "百貨店の別ファサード",
+      "ショーウィンドウ用の商品・什器バリエーション",
+      "間口の狭い専門店・路地裏",
+      "文字・照明の違うテナント看板",
+      "マンホール・排水溝の鋳造蓋",
+      "タクシー乗り場",
+      "自転車駐輪ラック・標識",
+      "路面補修テクスチャの区画差"
+    ],
+    "hakone": [
+      "湖畔の駐車・展望施設",
+      "吊橋の主塔・アンカー・補剛桁",
+      "ガードレールの端部と支柱",
+      "杉・紅葉・斜面の落石ネット",
+      "道標・キロ程標",
+      "擁壁・排水側溝"
+    ],
+    "shonan": [
+      "海岸の売店・シャワー・救護所",
+      "海岸フェンスと階段",
+      "灯台・展望テラス",
+      "橋梁の桁・橋台・手すり",
+      "ヤシ・沿岸植生",
+      "ヨットと港の係留設備"
+    ],
+    "wangan": [
+      "料金所のブースとゲート",
+      "高架橋の桁・支承・伸縮継手",
+      "トンネルの照明と退避通路",
+      "大型方向案内板",
+      "橋の主塔・ケーブル",
+      "港湾コンテナとクレーン",
+      "遮音壁と点検通路"
+    ],
+    "fuji": [
+      "鳥居・石段・手水舎",
+      "雪をかぶった樹木と低木",
+      "防雪柵と除雪後の雪壁",
+      "凍った水辺と遊歩道",
+      "峠の休憩所",
+      "山肌の岩塊・溶岩地形の近景"
+    ],
+    "stunt": [
+      "ジャンプ台の支柱と裏面構造",
+      "着地誘導灯と中央リング",
+      "観覧車のゴンドラと軸受部",
+      "観客席・チェーンフェンス",
+      "コース用コーン・補修用品",
+      "ピット設備とチーム用トレーラー"
+    ],
+    "common": [
+      "一般車の追加形状（ハッチバック、ワゴン、バス、配送車）",
+      "ホイールの独立回転と車内シート",
+      "LODごとのポリゴン数・材質数・VRAM計測",
+      "異なるゲームエンジンへのインポート試験（Godot/Unity/Unreal）",
+      "四季・天候・昼夜の配置検証",
+      "低スペック端末でのFPS・フレーム時間計測"
+    ]
+  },
+  "excluded": [
+    {
+      "path": "public/models/ferrari.glb",
+      "reason": "既存モデル。今回のBlenderオリジナル制作・他ゲーム用配布物には含めない。"
+    },
+    {
+      "path": "public/models/ferrari_ao.png",
+      "reason": "既存車両の付随マップ。再利用セット対象外。"
+    }
+  ]
+}

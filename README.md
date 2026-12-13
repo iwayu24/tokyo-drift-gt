@@ -59,6 +59,10 @@ Choose **銀座**, then use **T** to compare twilight, midnight rain and noon. T
 
 To regenerate the original assets, run Blender in background mode with one of `tools/build-city-kit.py`, `tools/build-city-service-kit.py`, or `tools/build-traffic.py`. The repository GLBs are Draco-compressed with glTF Transform. The game uses its bundled decoder; no npm runtime dependency was added.
 
+## Blender asset inventory
+
+See the [live Blender asset checklist](docs/BLENDER-ASSET-CHECKLIST.md) for what's modeled, placed, and still pending on each stage. Update `docs/asset-inventory.json` and run `node tools/render-asset-checklist.mjs` when adding a reusable model or changing placement status. Keep original sources, metric origins, and export names intact.
+
 ## Local Development
 
 ```bash

@@ -6,6 +6,7 @@ import { WaterSurface, WaterWeatherUniforms } from './WaterSurface';
 import { CityArchitecture } from './CityArchitecture';
 import { CityServiceKit } from './CityServiceKit';
 import { CityKit } from './CityKit';
+import { ScenicKit, inspectableScenicPlacements, type ScenicStage } from './ScenicKit';
 import { buildStreetDetails } from './StreetDetails';
 import { buildExtraStage, ExtraStageContext, SplineSample } from './ExtraStages';
 
@@ -29,6 +30,7 @@ export class GameTerrainWorld {
   private root = new THREE.Group();
   private serviceKit?: CityServiceKit;
   private cityKit?: CityKit;
+  private scenicKit?: ScenicKit;
   private geometries: THREE.BufferGeometry[] = [];
   private materials: THREE.Material[] = [];
 
@@ -54,6 +56,7 @@ export class GameTerrainWorld {
     this.stageId = stageId;
     this.isCityWorld = stageId === 'tokyo' || stageId === 'ginza';
     this.scene.add(this.root);
+    if (!this.isCityWorld) this.scenicKit = new ScenicKit(this.root);
 
     if (this.isCityWorld) {
       this.buildCityStage(stageId === 'ginza');
@@ -70,6 +73,7 @@ export class GameTerrainWorld {
     return {
       scene: this.scene,
       root: this.root,
+      addScenic: (stage, samples, width, start) => this.addScenic(stage, samples, width, start),
       spawn: this.spawn,
       colliders: this.colliders,
       roadSegments: this.roadSegments,
@@ -210,6 +214,7 @@ export class GameTerrainWorld {
   public dispose(): void {
     this.serviceKit?.dispose();
     this.cityKit?.dispose();
+    this.scenicKit?.dispose();
     this.waterSurface?.dispose();
     this.waterSurface = null;
     this.scene.remove(this.root);
@@ -839,6 +844,10 @@ export class GameTerrainWorld {
   // =========================================================================
   // STAGE 2: HAKONE ALPINE TOUGE (MOUNTAIN PASS + SUSPENSION BRIDGE + LAKE ASHI)
   // =========================================================================
+  private addScenic(stage: ScenicStage, samples: SplineSample[], width: number, start: number): void {
+    void this.scenicKit?.populate(inspectableScenicPlacements(stage, samples, width, start, (x, z) => this.getMeshHeightAt(x, z)));
+  }
+
   private buildHakoneStage(): void {
     const controlPoints = [
       new THREE.Vector3(-420, 14, 340),
@@ -926,6 +935,7 @@ export class GameTerrainWorld {
     this.buildSplineHighway(samples, 16, true, true);
     this.buildHakoneBridge(this.bridgeSamples, 16);
     this.buildHakoneForestAndArches(samples);
+    this.addScenic('hakone', samples, 16, 10);
   }
 
   // =========================================================================
@@ -1012,6 +1022,7 @@ export class GameTerrainWorld {
     this.buildSplineHighway(samples, 18, true, true);
     this.buildCausewayPiers(this.bridgeSamples, 18);
     this.buildShonanScenery(samples);
+    this.addScenic('shonan', samples, 18, 25);
   }
 
   // =========================================================================
