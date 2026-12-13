@@ -27,6 +27,13 @@ for (const group of data.groups) {
     sections.push(`- [${item.state === 'placed' ? 'x' : ' '}] ${item.label} — \`${item.root}\`｜${item.stages.map(s => stages[s]).join('・')}${item.note ? `（${item.note}）` : ''}`);
   }
 }
+if (data.completedChecklist?.length) {
+  sections.push('', '## 今回完了したチェック項目', '');
+  const assetLabels = new Map(data.groups.flatMap(g => g.items.map(x => [g.id+':'+x.root,x.label])));
+  for (const item of data.completedChecklist) {
+    sections.push(`- [x] ${stages[item.stage]}：${item.label} — ${item.assets.map(a => assetLabels.get(a) ?? a).join('、')}`);
+  }
+}
 sections.push('', '## 未制作・未検証のチェックリスト', '', '近距離から見える物 → コース固有の目印 → 背景・LODの順に制作します。');
 for (const [stage, items] of Object.entries(data.backlog)) {
   sections.push('', `### ${stages[stage]}`, ...items.map(item => `- [ ] ${item}`));

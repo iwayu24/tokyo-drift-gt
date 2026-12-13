@@ -205,6 +205,46 @@
           ],
           "state": "placed",
           "note": "ステージにより交通の発生有無、距離によるLODが異なる。"
+        },
+        {
+          "root": "hatch",
+          "label": "ハッチバック",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": "車種の出現はステージの道路幅に応じて制限。"
+        },
+        {
+          "root": "wagon",
+          "label": "ステーションワゴン",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": "車種の出現はステージの道路幅に応じて制限。"
+        },
+        {
+          "root": "bus",
+          "label": "小型路線バス",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": "車種の出現はステージの道路幅に応じて制限。"
+        },
+        {
+          "root": "delivery",
+          "label": "冷蔵配送車",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": "車種の出現はステージの道路幅に応じて制限。"
         }
       ]
     },
@@ -353,76 +393,350 @@
           "note": "既存街区の指定区画を差し替え。"
         }
       ]
+    },
+    {
+      "id": "shonan-coast",
+      "label": "湘南の海岸設備",
+      "source": "tools/build-shonan-coast.py",
+      "gameGlb": "public/models/shonan-coast.glb",
+      "items": [
+        {
+          "root": "beach_kiosk",
+          "label": "海岸の売店",
+          "stages": [
+            "shonan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "beach_shower",
+          "label": "屋外シャワー",
+          "stages": [
+            "shonan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "beach_aid",
+          "label": "ビーチ救護所",
+          "stages": [
+            "shonan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "beach_rope_fence",
+          "label": "海岸のロープ柵",
+          "stages": [
+            "shonan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "beach_steps",
+          "label": "海岸の階段",
+          "stages": [
+            "shonan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "harbor_bollard",
+          "label": "港の係船柱",
+          "stages": [
+            "shonan"
+          ],
+          "state": "placed",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "city-details",
+      "label": "駅前と歩道の設備",
+      "source": "tools/build-city-details.py",
+      "gameGlb": "public/models/city-details.glb",
+      "items": [
+        {
+          "root": "MetroStairs",
+          "label": "地下鉄入口と階段",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "ParkingGate",
+          "label": "駐車場ゲート",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "ParkingPay",
+          "label": "自動精算機",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "StationLantern",
+          "label": "駅前二灯街灯",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "Hydrant",
+          "label": "消火栓",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "StationHedge",
+          "label": "植込み",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "SortBin",
+          "label": "分別ごみ箱",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "DrainSump",
+          "label": "鋳造格子蓋の排水枡",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "CastCover",
+          "label": "鋳造マンホール蓋",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "TaxiRank",
+          "label": "タクシー乗り場",
+          "stages": [
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "CycleRack",
+          "label": "自転車駐輪ラックと標識",
+          "stages": [
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "mountain-kit",
+      "label": "箱根・富士の設備",
+      "source": "tools/build-mountain-kit.py",
+      "gameGlb": "public/models/mountain-kit.glb",
+      "items": [
+        {
+          "root": "hakone_waypost",
+          "label": "峠の道標",
+          "stages": [
+            "hakone"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "hakone_km1",
+          "label": "キロ程標",
+          "stages": [
+            "hakone"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "hakone_retaining_drain",
+          "label": "擁壁と排水側溝",
+          "stages": [
+            "hakone"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "fuji_snow_fence",
+          "label": "防雪柵と雪壁",
+          "stages": [
+            "fuji"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "fuji_rest_hut",
+          "label": "峠の休憩所",
+          "stages": [
+            "fuji"
+          ],
+          "state": "placed",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "harbor-kit",
+      "label": "湾岸・お台場の設備",
+      "source": "tools/build-harbor-kit.py",
+      "gameGlb": "public/models/harbor-kit.glb",
+      "items": [
+        {
+          "root": "bay_acoustic_walk",
+          "label": "遮音壁と点検通路",
+          "stages": [
+            "wangan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "bay_route_gantry",
+          "label": "大型方向案内板",
+          "stages": [
+            "wangan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "pit_apron",
+          "label": "ピット船着場デッキ",
+          "stages": [
+            "stunt"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "pit_grandstand",
+          "label": "観客席とチェーンフェンス",
+          "stages": [
+            "stunt"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "pit_service_cart",
+          "label": "コース用コーンと補修用品台車",
+          "stages": [
+            "stunt"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "pit_team_trailer",
+          "label": "ピット設備とチーム用トレーラー",
+          "stages": [
+            "stunt"
+          ],
+          "state": "placed",
+          "note": ""
+        }
+      ]
     }
   ],
   "backlog": {
     "tokyo": [
       "駅舎の別ウィングと駅前ロータリー",
       "連絡橋・ピロティ・エントランス",
-      "地下鉄入口と階段",
       "信号灯と実寸支柱",
-      "自動精算機と駐車場ゲート",
       "街路樹の樹種違い",
-      "ごみ箱・植込み・排水枡",
-      "ビル屋上機械室とダクト",
-      "駅前街灯・消火栓"
+      "ビル屋上機械室とダクト"
     ],
     "ginza": [
       "百貨店の別ファサード",
       "ショーウィンドウ用の商品・什器バリエーション",
       "間口の狭い専門店・路地裏",
       "文字・照明の違うテナント看板",
-      "マンホール・排水溝の鋳造蓋",
-      "タクシー乗り場",
-      "自転車駐輪ラック・標識",
       "路面補修テクスチャの区画差"
     ],
     "hakone": [
       "湖畔の駐車・展望施設",
       "吊橋の主塔・アンカー・補剛桁",
       "ガードレールの端部と支柱",
-      "杉・紅葉・斜面の落石ネット",
-      "道標・キロ程標",
-      "擁壁・排水側溝"
+      "杉・紅葉・斜面の落石ネット"
     ],
     "shonan": [
-      "海岸の売店・シャワー・救護所",
-      "海岸フェンスと階段",
       "灯台・展望テラス",
       "橋梁の桁・橋台・手すり",
       "ヤシ・沿岸植生",
-      "ヨットと港の係留設備"
+      "ヨット・桟橋・防舷材（係船柱は制作・配置済み）"
     ],
     "wangan": [
       "料金所のブースとゲート",
       "高架橋の桁・支承・伸縮継手",
       "トンネルの照明と退避通路",
-      "大型方向案内板",
       "橋の主塔・ケーブル",
-      "港湾コンテナとクレーン",
-      "遮音壁と点検通路"
+      "港湾コンテナとクレーン"
     ],
     "fuji": [
       "鳥居・石段・手水舎",
       "雪をかぶった樹木と低木",
-      "防雪柵と除雪後の雪壁",
       "凍った水辺と遊歩道",
-      "峠の休憩所",
       "山肌の岩塊・溶岩地形の近景"
     ],
     "stunt": [
       "ジャンプ台の支柱と裏面構造",
       "着地誘導灯と中央リング",
-      "観覧車のゴンドラと軸受部",
-      "観客席・チェーンフェンス",
-      "コース用コーン・補修用品",
-      "ピット設備とチーム用トレーラー"
+      "観覧車のゴンドラと軸受部"
     ],
     "common": [
-      "一般車の追加形状（ハッチバック、ワゴン、バス、配送車）",
       "ホイールの独立回転と車内シート",
       "LODごとのポリゴン数・材質数・VRAM計測",
-      "異なるゲームエンジンへのインポート試験（Godot/Unity/Unreal）",
+      "他エンジンのインポート試験：Unity・Unreal（Godot 4.7.2は個別GLB 62点の読込確認済み）",
       "四季・天候・昼夜の配置検証",
       "低スペック端末でのFPS・フレーム時間計測"
     ]
@@ -435,6 +749,154 @@
     {
       "path": "public/models/ferrari_ao.png",
       "reason": "既存車両の付随マップ。再利用セット対象外。"
+    }
+  ],
+  "completedChecklist": [
+    {
+      "stage": "shonan",
+      "label": "海岸の売店・シャワー・救護所",
+      "assets": [
+        "shonan-coast:beach_kiosk",
+        "shonan-coast:beach_shower",
+        "shonan-coast:beach_aid"
+      ]
+    },
+    {
+      "stage": "shonan",
+      "label": "海岸フェンスと階段",
+      "assets": [
+        "shonan-coast:beach_rope_fence",
+        "shonan-coast:beach_steps"
+      ]
+    },
+    {
+      "stage": "tokyo",
+      "label": "地下鉄入口と階段",
+      "assets": [
+        "city-details:MetroStairs"
+      ]
+    },
+    {
+      "stage": "tokyo",
+      "label": "自動精算機と駐車場ゲート",
+      "assets": [
+        "city-details:ParkingPay",
+        "city-details:ParkingGate"
+      ]
+    },
+    {
+      "stage": "tokyo",
+      "label": "ごみ箱・植込み・排水枡",
+      "assets": [
+        "city-details:SortBin",
+        "city-details:StationHedge",
+        "city-details:DrainSump"
+      ]
+    },
+    {
+      "stage": "tokyo",
+      "label": "駅前街灯・消火栓",
+      "assets": [
+        "city-details:StationLantern",
+        "city-details:Hydrant"
+      ]
+    },
+    {
+      "stage": "ginza",
+      "label": "マンホール・排水溝の鋳造蓋",
+      "assets": [
+        "city-details:CastCover",
+        "city-details:DrainSump"
+      ]
+    },
+    {
+      "stage": "ginza",
+      "label": "タクシー乗り場",
+      "assets": [
+        "city-details:TaxiRank"
+      ]
+    },
+    {
+      "stage": "ginza",
+      "label": "自転車駐輪ラック・標識",
+      "assets": [
+        "city-details:CycleRack"
+      ]
+    },
+    {
+      "stage": "hakone",
+      "label": "道標・キロ程標",
+      "assets": [
+        "mountain-kit:hakone_waypost",
+        "mountain-kit:hakone_km1"
+      ]
+    },
+    {
+      "stage": "hakone",
+      "label": "擁壁・排水側溝",
+      "assets": [
+        "mountain-kit:hakone_retaining_drain"
+      ]
+    },
+    {
+      "stage": "fuji",
+      "label": "防雪柵と除雪後の雪壁",
+      "assets": [
+        "mountain-kit:fuji_snow_fence"
+      ]
+    },
+    {
+      "stage": "fuji",
+      "label": "峠の休憩所",
+      "assets": [
+        "mountain-kit:fuji_rest_hut"
+      ]
+    },
+    {
+      "stage": "wangan",
+      "label": "大型方向案内板",
+      "assets": [
+        "harbor-kit:bay_route_gantry"
+      ]
+    },
+    {
+      "stage": "wangan",
+      "label": "遮音壁と点検通路",
+      "assets": [
+        "harbor-kit:bay_acoustic_walk"
+      ]
+    },
+    {
+      "stage": "stunt",
+      "label": "観客席・チェーンフェンス",
+      "assets": [
+        "harbor-kit:pit_grandstand"
+      ]
+    },
+    {
+      "stage": "stunt",
+      "label": "コース用コーン・補修用品",
+      "assets": [
+        "harbor-kit:pit_service_cart"
+      ]
+    },
+    {
+      "stage": "stunt",
+      "label": "ピット設備とチーム用トレーラー",
+      "assets": [
+        "harbor-kit:pit_apron",
+        "harbor-kit:pit_team_trailer"
+      ]
+    },
+    {
+      "stage": "common",
+      "label": "一般車の追加形状（ハッチバック、ワゴン、バス、配送車）",
+      "assets": [
+        "traffic:hatch",
+        "traffic:wagon",
+        "traffic:bus",
+        "traffic:delivery"
+      ]
     }
   ]
 }

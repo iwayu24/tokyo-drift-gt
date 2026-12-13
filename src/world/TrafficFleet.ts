@@ -2,16 +2,24 @@ import * as THREE from 'three';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
+// Outer envelope in meters, including side mirrors, LED lenses and cargo step.
+// Measured from the exported mesh extrema; shared by collision, spawn spacing and LOD.
+export const trafficBodies = {
+  sedan: [2.17, 4.48, 1.47], van: [2.07, 3.98, 1.89],
+  hatch: [2.05, 3.81, 1.485], wagon: [2.20, 4.68, 1.53],
+  bus: [2.42, 6.41, 2.73], delivery: [2.24, 5.04, 2.63],
+} as const;
+export type Body = keyof typeof trafficBodies;
 export interface TrafficVisual {
   rollGroup: THREE.Group;
   paint: THREE.Color;
-  isVan: boolean;
+  model: Body;
   taxi: boolean;
   braking: boolean;
 }
 
 interface Part {
-  van: boolean;
+  model: Body;
   kind: string;
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
@@ -29,15 +37,18 @@ function silhouettes(): Part[] {
   const pearl = new THREE.MeshStandardMaterial({ metalness: .32, roughness: .3 });
   const glass = new THREE.MeshStandardMaterial({ color: 0x132633, roughness: .18 });
   const lights = new THREE.MeshBasicMaterial();
-  for (const van of [false, true]) {
-    const width = van ? 1.72 : 1.82, length = van ? 3.85 : 4.35;
+  for (const model of Object.keys(trafficBodies) as Body[]) {
+    const [width, length, height] = trafficBodies[model];
+    const wide = model === 'van' || model === 'bus' || model === 'delivery';
+    const depth = wide ? .89 : model === 'sedan' ? .55 : .7;
     parts.push(
-      { van, kind: 'paint', material: pearl, geometry: new THREE.BoxGeometry(width, .78, length).translate(0, -.13, 0) },
-      { van, kind: 'glass', material: glass,
-        geometry: new THREE.BoxGeometry(width * .84, van ? .96 : .54, length * (van ? .82 : .55))
-          .translate(0, van ? .73 : .52, -.14) },
-      { van, kind: 'brake', material: lights,
-        geometry: new THREE.BoxGeometry(width * .76, .12, .035).translate(0, .04, -length / 2) },
+      { model, kind: 'paint', material: pearl,
+        geometry: new THREE.BoxGeometry(width - .34, .78, length).translate(0, -.13, 0) },
+      { model, kind: model === 'delivery' ? 'paint' : 'glass', material: model === 'delivery' ? pearl : glass,
+        geometry: new THREE.BoxGeometry(width * .74, height - .9, length * depth)
+          .translate(0, height / 2 - .2, wide ? 0 : -.14) },
+      { model, kind: 'brake', material: lights,
+        geometry: new THREE.BoxGeometry(width * .68, .12, .035).translate(0, .04, -length / 2) },
     );
   }
   return parts;
@@ -58,7 +69,7 @@ export class TrafficFleet {
         if (!(obj instanceof THREE.Mesh)) return;
         const [model, kind] = obj.name.split('_');
         if (kind === 'brake') obj.material.dispose();
-        parts.push({ van: model === 'van', kind, geometry: obj.geometry, material: kind === 'brake' ? led : obj.material });
+        parts.push({ model: model as Body, kind, geometry: obj.geometry, material: kind === 'brake' ? led : obj.material });
       });
       this.detailed.push(...parts);
       this.allocate(this.detailed);
@@ -76,7 +87,7 @@ export class TrafficFleet {
         part.mesh.dispose();
       }
       const mesh = new THREE.InstancedMesh(part.geometry, part.material, this.capacity);
-      mesh.name = 'Traffic ' + (part.van ? 'van ' : 'sedan ') + part.kind;
+      mesh.name = 'Traffic ' + part.model + ' ' + part.kind;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.count = 0;
       mesh.castShadow = part.kind === 'paint' || part.kind === 'glass';
@@ -90,7 +101,7 @@ export class TrafficFleet {
 
   private append(parts: Part[], car: TrafficVisual) {
     for (const part of parts) {
-      if (part.van !== car.isVan || (part.kind === 'taxi' && !car.taxi)) continue;
+      if (part.model !== car.model || (part.kind === 'taxi' && !car.taxi)) continue;
       const mesh = part.mesh!;
       const slot = mesh.count++;
       mesh.setMatrixAt(slot, car.rollGroup.matrixWorld);

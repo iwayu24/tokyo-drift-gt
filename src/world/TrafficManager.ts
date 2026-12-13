@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RealRoadSegment, TrafficBox } from '../types';
-import { TrafficFleet, TrafficVisual } from './TrafficFleet';
+import { TrafficFleet, TrafficVisual, trafficBodies, type Body } from './TrafficFleet';
 
 interface TrafficVehicle extends TrafficVisual {
   group: THREE.Group;
@@ -79,6 +79,8 @@ export class TrafficManager {
       { body: 0x8e96a3, roofLamp: false },
     ];
 
+    const roster: Body[] = ['hatch', 'wagon', 'sedan', 'delivery', 'van', 'sedan',
+      'bus', 'hatch', 'sedan', 'sedan', 'wagon', 'van'];
     for (let i = 0; i < count; i++) {
       const seg = drivable[i % drivable.length];
       const ptCount = seg.points.length;
@@ -121,16 +123,20 @@ export class TrafficManager {
       const y = this.getElevationAt(x, z);
 
       const style = palette[i % palette.length];
-      const isKeiVan = i % 5 === 4;
+      const model = roster[this.vehicles.length % roster.length];
+      // Keep the original sedan/van contact boxes; new vehicles include their protruding trim.
+      const [bodyW, bodyL] = model === "sedan" ? [1.82, 4.35] :
+        model === "van" ? [1.72, 3.85] : trafficBodies[model];
+      // Reject coincident spawns on short/repeated roads, even at intersecting angles.
+      const radius = Math.hypot(bodyW, bodyL) / 2;
+      if (this.vehicles.some(v => Math.hypot(v.x - x, v.z - z) <
+        radius + Math.hypot(v.halfW, v.halfL) + .25)) continue;
 
       const g = new THREE.Group();
       const rollGroup = new THREE.Group();
       // Pivot rollGroup around center of mass (y = 0.65m) so rollover flips cleanly on side/roof!
       rollGroup.position.y = 0.65;
       g.add(rollGroup);
-
-      const bodyW = isKeiVan ? 1.72 : 1.82;
-      const bodyL = isKeiVan ? 3.85 : 4.35;
 
       g.position.set(x, y, z);
       g.rotation.y = heading;
@@ -153,8 +159,8 @@ export class TrafficManager {
         halfW: bodyW * 0.5,
         halfL: bodyL * 0.5,
         paint: new THREE.Color(style.body),
-        isVan: isKeiVan,
-        taxi: style.roofLamp && !isKeiVan,
+        model,
+        taxi: style.roofLamp && model === 'sedan',
         braking: false,
         crashed: false,
         vx: 0,
@@ -271,7 +277,7 @@ export class TrafficManager {
       const dxP = playerX - v.x;
       const dzP = playerZ - v.z;
       const distP = Math.hypot(dxP, dzP);
-      if (distP < 18 && dxP * fwdX + dzP * fwdZ > 0) {
+      if (distP < 15.825 + v.halfL && dxP * fwdX + dzP * fwdZ > 0) {
         const sideDist = Math.abs(dxP * fwdZ - dzP * fwdX);
         if (sideDist < 3.2) blocked = true;
       }
@@ -283,10 +289,10 @@ export class TrafficManager {
           const dx = o.x - v.x;
           const dz = o.z - v.z;
           const distSq = dx * dx + dz * dz;
-          if (distSq < 220) {
+          if (distSq < 289) {
             const ahead = dx * fwdX + dz * fwdZ;
             const side = Math.abs(dx * fwdZ - dz * fwdX);
-            if (ahead > 0 && ahead < 13 && side < 2.5) {
+            if (ahead > 0 && ahead < 8.65 + v.halfL + o.halfL && side < v.halfW + o.halfW + .45) {
               blocked = true;
               break;
             }

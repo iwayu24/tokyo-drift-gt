@@ -14,7 +14,8 @@ export const scenery = {
 } as const;
 export type ScenicStage = keyof typeof scenery;
 type Part = typeof scenery[ScenicStage][number];
-type Pose = { part: Part; x: number; y: number; z: number; yaw: number };
+export type StageAssetPose = { part: string; x: number; y: number; z: number; yaw: number };
+type Pose = StageAssetPose & { part: Part };
 
 export function inspectableScenicPlacements(
   stage: ScenicStage, samples: readonly SplineSample[], roadWidth: number, spawn: number,
@@ -53,32 +54,37 @@ export function inspectableScenicPlacements(
   return out;
 }
 
-let asset: Promise<THREE.Group> | undefined;
-function loadScenery(): Promise<THREE.Group> {
-  if (asset) return asset;
+const packs = new Map<string, Promise<THREE.Group>>();
+function loadScenery(file: string): Promise<THREE.Group> {
+  const cached = packs.get(file);
+  if (cached) return cached;
   const base = import.meta.env.BASE_URL;
   const draco = new DRACOLoader().setDecoderPath(base + 'draco/').setWorkerLimit(1);
-  asset = new GLTFLoader().setDRACOLoader(draco).loadAsync(base + 'models/scenic-kit.glb')
+  const asset = new GLTFLoader().setDRACOLoader(draco).loadAsync(base + 'models/' + file)
     .then(({ scene }) => { scene.updateMatrixWorld(true); return scene; })
-    .catch((err) => { asset = undefined; throw err; })
+    .catch((err) => { packs.delete(file); throw err; })
     .finally(() => draco.dispose());
+  packs.set(file, asset);
   return asset;
 }
 
-/** One asset cache for all five stages. Only active-stage instances are allocated. */
-export class ScenicKit {
+/** Shared origin-preserving GLB loader. CPU/GPU buffers for instances are stage-owned. */
+export class StageAssetKit {
   private readonly root = new THREE.Group();
   private disposed = false;
 
-  constructor(parent: THREE.Group) {
-    this.root.name = 'Blender roadside props';
+  private readonly file: string;
+
+  constructor(parent: THREE.Group, file: string, name: string) {
+    this.file = file;
+    this.root.name = name;
     parent.add(this.root);
   }
 
-  async populate(poses: Pose[]) {
+  async populate(poses: StageAssetPose[]) {
     if (poses.length === 0 || this.disposed) return;
     try {
-      const model = await loadScenery();
+      const model = await loadScenery(this.file);
       if (this.disposed) return;
       const pivot = new THREE.Object3D();
       const baked = new THREE.Matrix4();
@@ -116,5 +122,11 @@ export class ScenicKit {
     this.root.children.forEach(o => { if (o instanceof THREE.InstancedMesh) o.dispose(); });
     this.root.removeFromParent();
     this.root.clear();
+  }
+}
+
+export class ScenicKit extends StageAssetKit {
+  constructor(parent: THREE.Group) {
+    super(parent, 'scenic-kit.glb', 'Blender roadside props');
   }
 }

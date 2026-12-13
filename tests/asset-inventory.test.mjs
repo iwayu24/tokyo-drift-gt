@@ -44,6 +44,19 @@ test('new runtime GLBs cannot silently bypass the checklist', () => {
   assert.deepEqual(physical,registered);
 });
 
+test('completed checklist rows point to placed models and no longer appear as pending', () => {
+  const placed = new Map(inventory.groups.flatMap(g => g.items.filter(i=>i.state==='placed').map(i => [g.id+':'+i.root,i.stages])));
+  const rows = new Set();
+  for (const row of inventory.completedChecklist ?? []) {
+    const id = row.stage+':'+row.label;
+    assert.ok(!rows.has(id),id);
+    rows.add(id);
+    assert.ok(!inventory.backlog[row.stage].includes(row.label),id);
+    assert.ok(row.assets.length>0,id);
+    for (const asset of row.assets) assert.ok(placed.get(asset)?.includes(row.stage)||row.stage==='common'&&placed.has(asset),asset);
+  }
+});
+
 test('printed checklist matches the editable inventory', () => {
   const result = spawnSync(process.execPath,['tools/render-asset-checklist.mjs','--check'],{cwd:root,encoding:'utf8'});
   assert.equal(result.status,0,result.stderr);

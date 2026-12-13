@@ -82,12 +82,18 @@ def wheel(side, axle, width, radius):
             rail('alloy', (cx+side*.124,axle+.039*cos(angle),radius+.039*sin(angle)),
                  (cx+side*.125,axle+radius*.67*cos(angle+.17*s),radius+radius*.67*sin(angle+.17*s)),.014)
 
-for name,van in [('sedan',False),('van',True)]:
+# half-width, half-length, half-wheelbase, tire radius, belt, roof, cab outline
+profiles = {
+    'sedan': (.91,2.175,1.35,.316,.898,1.465,(-1.60,1.29,-.91,.53)),
+    'van': (.86,1.925,1.22,.294,1.01,1.89,(-1.805,1.54,-1.72,1.10)),
+    'hatch': (.849,1.84,1.18,.286,.898,1.485,(-1.744,1.13,-1.355,.41)),
+    'wagon': (.924,2.275,1.41,.332,.936,1.53,(-2.149,1.36,-1.86,.56)),
+    'bus': (1.034,3.14,1.89,.376,1.13,2.73,(-3.084,3.07,-3.039,2.954)),
+    'delivery': (.942,2.376,1.482,.337,1.049,2.021,(.425,2.24,.47,1.873)),
+}
+for name,(w,L,axle,r,belt,roof,cab) in profiles.items():
+    van = name in ('van','delivery','bus')
     pieces={}
-    w,L=(.86,1.925) if van else (.91,2.175)
-    axle,r=(1.22,.294) if van else (1.35,.316)
-    belt = 1.01 if van else .898
-    roof = 1.89 if van else 1.465
     # Cross-sections include a pointed shoulder, inset sills and real wheel openings.
     sections=[(-L,.79,.06),(-L+.09,.94,.035),(-L+.24,.989,.018)]
     for a in (-axle,axle):
@@ -105,8 +111,8 @@ for name,van in [('sedan',False),('van',True)]:
         rings.append([(x,z,y) for x,y in profile]+[(-x,z,y) for x,y in reversed(profile[1:])])
     loft('paint',rings)
     # Chamfered cabin, curved roof crown and full-length tinted glazing.
-    rear,front,back_top,front_top=(-1.805,1.54,-1.72,1.10) if van else (-1.60,1.29,-.91,.53)
-    low,high=w*.915,w*(.858 if van else .766)
+    rear,front,back_top,front_top=cab
+    low,high=(w*.953,w*.939) if name=="bus" else (w*.915,w*(.858 if van else .766))
     def outline(x,back,nose,h,corner):
         return [(u,v,h) for u,v in [(-x+corner,back),(x-corner,back),(x,back+corner),
                                   (x,nose-corner),(x-corner,nose),(-x+corner,nose),(-x,nose-corner),(-x,back+corner)]]
@@ -125,16 +131,17 @@ for name,van in [('sedan',False),('van',True)]:
         for z,t,rad,kind in [(rear+.10,back_top+.09,.073 if van else .092,'paint'),
                              (front-.10,front_top-.093,.041,'paint'),
                              (-.06,-.13,.054,'rubber'),(-.94 if van else -1.16,-.96 if van else -.81,.023,'rubber')]:
+            if z<rear: continue
             rail(kind,(s*low,z,belt-.046),(s*high,t,roof-.063),rad)
         rail('alloy',(s*low,rear+.115,belt-.028),(s*low,front-.10,belt-.028),.014)
         rail('rubber',(s*w*.978,-axle+.42,.239),(s*w*.978,axle-.42,.239),.034)
         rail('alloy',(s*w*.982,-axle+.42,.30),(s*w*.982,axle-.42,.30),.011)
-        for door in [-.81,.70]:
+        for door in {"bus":[],"delivery":[.83]}.get(name,[-.81,.70]):
             box('alloy',s*.997*w,door-.11,belt-.123,.028,.18,.028,.01)
-        for gap in [-.08,.82,-.84]:
+        for gap in {"bus":[],"delivery":[.446]}.get(name,[-.08,.82,-.84]):
             rail('rubber',(s*1.001*w,gap,.60),(s*.989*w,gap,belt-.078),.0065)
             rail('rubber',(s*.98*w,gap,.292),(s*1.001*w,gap,.60),.006)
-        mirror_z=.99 if van else .85
+        mirror_z={"bus":2.82,"delivery":1.89,"hatch":.65}.get(name,.99 if van else .85)
         rail('rubber',(s*.85*w,mirror_z,belt),(s*(w+.065),mirror_z,belt+.092),.026)
         box('paint',s*(w+.074),mirror_z,belt+.11,.20,.14,.108,.05)
         box('glass',s*(w+.074),mirror_z-.072,belt+.11,.15,.01,.077)
@@ -163,7 +170,66 @@ for name,van in [('sedan',False),('van',True)]:
     box('rubber',0,L+.018,belt-.21,.67,.021,.11)
     box('alloy',0,L+.041,belt-.18,.68,.012,.017)
     box('alloy',0,-L-.016,belt-.153,.64,.018,.026)
-    if van:
+    if name == 'bus':
+        # Flat-face community shuttle: split boarding door, roof AC and destination box.
+        for s in (-1,1):
+            for z in (-2.24,-1.41,-.58,.25,1.08,1.91):
+                rail('rubber',(s*low,z,belt-.05),(s*high,z,roof-.06),.049)
+            for y in (1.91,2.454):
+                box('rubber',s*(high+.015),0,y,.061,5.93,.06)
+            box('glass',s*w,0,.913,.026,5.89,.111)
+            box('light',s*w,0,.837,.017,5.696,.025)
+            for z in (-2.71,-.96,.96,2.71):
+                box('plate',s*w,z,.61,.025,.125,.045)
+        # Left-hand boarding in the vehicle frame (view facing +Z in Three).
+        for z in (.006,.49):
+            box('rubber',w+.014,z,1.305,.05,.483,2.182)
+            box('glass',w+.046,z,1.361,.025,.413,1.958)
+            box('alloy',w+.071,z,.98,.026,.375,.039)
+        box('alloy',0,-.62,roof+.089,1.473,2.38,.194,.17)
+        for z in (-1.16,-.12):
+            box('rubber',0,z,roof+.19,1.14,.693,.022,.1)
+            for j in range(8):
+                box('alloy',0,z-.296+.085*j,roof+.21,1.08,.042,.023)
+        for d in (-1,1):
+            box('rubber',0,d*3.061,2.464,1.609,.133,.318,.032)
+            for j in range(9):
+                box('light',-.553+j*.14,d*3.135,2.461,.083,.021,.095 if j%3 else .151)
+            box('alloy',0,d*3.139,.46,1.739,.027,.042)
+        box('rubber',0,3.083,1.759,.042,.036,1.16)
+        for s in (-1,1):
+            rail('rubber',(s*.712,3.087,1.101),(s*.104,3.087,1.293),.017)
+    elif name == 'delivery':
+        # Refrigerated cargo body; ribbed panels, rear doors, locking bars & step.
+        box('plate',0,-.971,1.799,1.91,2.749,1.643,.058)
+        box('alloy',0,-.971,2.634,1.949,2.785,.086,.069)
+        box('plate',0,.699,2.271,1.418,.59,.434,.088)
+        for j in range(5):
+            box('rubber',0,1.001,2.157+.054*j,1.148,.017,.025)
+        for s in (-1,1):
+            for j in range(9):
+                box('alloy',s*.958,-.957,1.078+j*.172,.018,2.653,.017)
+            box('paint',s*.973,-.957,1.813,.019,2.671,.253)
+            box('alloy',s*.449,-2.384,1.801,.873,.035,1.512,.01)
+            box('plate',s*.449,-2.417,1.801,.831,.033,1.449,.01)
+            box('rubber',s*.214,-2.45,1.814,.041,.031,1.372)
+            for y in (1.29,1.82,2.35):
+                box('alloy',s*.81,-2.458,y,.191,.042,.069)
+            box('alloy',s*.316,-2.477,1.448,.273,.031,.038)
+        box('rubber',0,-2.434,.227,1.358,.163,.067,.039)
+    elif name in ('hatch','wagon'):
+        # Overhanging spoiler, hatch wash/wipe and wraparound rear pillars.
+        box('paint',0,back_top-.066,roof-.029,high*1.91,.209,.061,.069)
+        box('brake',0,back_top-.169,roof-.038,.409,.011,.027)
+        rail('rubber',(-.29,rear-.023,belt+.016),(.19,rear+.051,belt+.126),.016)
+        for s in (-1,1):
+            rail('paint',(s*low*.885,rear,belt-.033),(s*high*.872,back_top,roof-.065),.059)
+            rail('brake',(s*.69,-L+.065,belt-.129),(s*.671,rear+.027,belt+.16),.029)
+            if name=='wagon':
+                rail('rubber',(s*.581,-1.658,roof+.053),(s*.581,.348,roof+.053),.032)
+                for z in (-1.58,.271):
+                    box('alloy',s*.581,z,roof+.017,.061,.157,.111,.018)
+    elif van:
         # Opaque cargo-side security rails and vertical tailgate framing.
         for s in [-1,1]:
             box('alloy',s*.625,-.28,roof+.021,.043,2.34,.048,.01)

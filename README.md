@@ -61,7 +61,7 @@ To regenerate the original assets, run Blender in background mode with one of `t
 
 ## Blender asset inventory
 
-See the [live Blender asset checklist](docs/BLENDER-ASSET-CHECKLIST.md) for what's modeled, placed, and still pending on each stage. Update `docs/asset-inventory.json` and run `node tools/render-asset-checklist.mjs` when adding a reusable model or changing placement status. Keep original sources, metric origins, and export names intact.
+See the [live Blender asset checklist](docs/BLENDER-ASSET-CHECKLIST.md) for what's modeled, placed, and still pending on each stage. Update `docs/asset-inventory.json` and run `node tools/render-asset-checklist.mjs` when adding a reusable model or changing placement status. Keep original sources, metric origins, and export names intact. The standalone GLBs in the reusable asset pack can be checked in Godot with `godot --headless --script tools/verify-portable-assets.gd -- /path/to/GLB`. This checks mesh import, not integration or gameplay.
 
 ## Local Development
 
