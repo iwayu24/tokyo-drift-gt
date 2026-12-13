@@ -35,6 +35,10 @@ Real-time 3D browser driving game built with Three.js, TypeScript, and Vite — 
 
 Open 自己ベスト from the title screen or driving HUD to compare each road vehicle's top speed and best banked drift combo by stage. Records are saved in this browser during free roam; Police Chase runs do not count. The dialog pauses the game, and Escape returns you to the same view.
 
+## Graphics quality / 画質
+
+Use the **画質** selector on the title screen or in the HUD. **Performance (軽量)** lowers render resolution and shadow cost; **High (高精細)** is the desktop default, with SMAA edge smoothing; **Ultra (最高画質)** raises the render and shadow resolution with a GPU-size and pixel-budget cap. The setting applies immediately and is saved in the browser. The reworked asphalt and city facade materials are used in every mode.
+
 ## Local Development
 
 ```bash

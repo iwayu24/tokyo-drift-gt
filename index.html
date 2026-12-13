@@ -15,6 +15,14 @@
         <h1 class="title-heading">TOKYO DRIFT <span>GT</span></h1>
         <p class="title-subtitle">実在3D地理データ連動 — 都市 × 山岳峠 × 湘南海岸を500km/hで滑走</p>
 
+        <label class="graphics-quality title-quality">
+          <span>画質</span>
+          <select data-graphics-quality>
+            <option value="performance">軽量</option>
+            <option value="high">高精細</option>
+            <option value="ultra">最高画質</option>
+          </select>
+        </label>
         <div class="title-stage-grid">
           <button class="title-stage-card active" type="button" data-stage="tokyo">
             <span class="tsc-num">1</span>
@@ -178,6 +186,15 @@
           </button>
         </div>
         <div class="ctrl-row">
+        <label class="graphics-quality hud-quality">
+          <span>画質</span>
+          <select data-graphics-quality>
+            <option value="performance">軽量</option>
+            <option value="high">高精細</option>
+            <option value="ultra">最高画質</option>
+          </select>
+        </label>
+
           <button id="btn-driver" class="hud-pill" type="button" title="ドライバー視点 (V)">
             <span class="pill-key">V</span>
             <span class="pill-label">DRIVER</span>

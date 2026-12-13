@@ -1235,3 +1235,27 @@ body {
 .records-table th { text-align: left; }
 .records-table td { text-align: right; font-variant-numeric: tabular-nums; }
 .records-footnote { font-size: .8rem; }
+.graphics-quality {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  color: #d6f4ff;
+  font-size: .72rem;
+}
+.title-quality { margin-bottom: .65rem; }
+.graphics-quality select {
+  color: #ecfaff;
+  background: #142238;
+  border: 1px solid #637eaa;
+  border-radius: .4rem;
+  min-height: 32px;
+  font: inherit;
+  padding: .2rem .35rem;
+}
+.graphics-quality select:focus-visible {
+  outline: 2px solid #8df4ff;
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .graphics-quality select { min-height: 44px; }
+}

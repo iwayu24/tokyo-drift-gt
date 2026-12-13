@@ -50,11 +50,12 @@ export class CarModel {
     // 1. Ultra-Realistic Clearcoat Supercar Materials
     this.paintMat = new THREE.MeshPhysicalMaterial({
       color: initialColor,
-      metalness: 0.9,
-      roughness: 0.14,
+      metalness: 0.46,
+      roughness: 0.21,
+      ior: 1.52,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.03,
-      envMapIntensity: 2.2,
+      clearcoatRoughness: 0.055,
+      envMapIntensity: 1.85,
     });
 
     this.glassMat = new THREE.MeshPhysicalMaterial({

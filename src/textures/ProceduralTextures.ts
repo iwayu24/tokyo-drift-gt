@@ -13,6 +13,14 @@ export interface BuildingTextureSet {
   roughnessMap: THREE.CanvasTexture;
 }
 
+// Deterministic material grain: stable between loads and screenshots.
+function materialRandom(seed: number): () => number {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+
 export class ProceduralTextures {
   private maxAniso: number;
   private pmremGenerator: THREE.PMREMGenerator;
@@ -32,7 +40,7 @@ export class ProceduralTextures {
   public readonly kerbMap: THREE.CanvasTexture;
 
   constructor(renderer: THREE.WebGLRenderer) {
-    this.maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+    this.maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 16);
     this.pmremGenerator = new THREE.PMREMGenerator(renderer);
     this.pmremGenerator.compileEquirectangularShader();
 
@@ -84,32 +92,54 @@ export class ProceduralTextures {
   }
 
   private createRoadTextures(): RoadTextureSet {
-    const size = 512;
-    const [diffCanvas, dCtx] = this.createCanvas(size, size);
-    const [roughCanvas, rCtx] = this.createCanvas(size, size);
-    const [bumpCanvas, bCtx] = this.createCanvas(size, size);
+    const size = 512; // Author in the original UV space at double the texel density.
+    const [diffCanvas, dCtx] = this.createCanvas(size * 2, size * 2);
+    const [roughCanvas, rCtx] = this.createCanvas(size * 2, size * 2);
+    const [bumpCanvas, bCtx] = this.createCanvas(size * 2, size * 2);
+    const random = materialRandom(150492);
+    const pixels = size * 2;
+    const asphalt = dCtx.createImageData(pixels, pixels);
+    const aggregate = bCtx.createImageData(pixels, pixels);
+    const sheen = rCtx.createImageData(pixels, pixels);
+    for (let y = 0; y < pixels; y++) {
+      const rowWave = Math.sin(y / pixels * Math.PI * 6);
+      for (let x = 0; x < pixels; x++) {
+        const i = (y * pixels + x) * 4;
+        const grain = random();
+        const broad = Math.sin(x / pixels * Math.PI * 8 + rowWave);
+        const stone = grain > 0.95 ? 11 + random() * 24 : 0;
+        const tone = Math.round(37 + 3.5 * broad + (grain - 0.5) * 17 + stone);
+        asphalt.data[i] = tone;
+        asphalt.data[i + 1] = tone + 2;
+        asphalt.data[i + 2] = tone + 5;
+        asphalt.data[i + 3] = 255;
+        const height = Math.round(115 + grain * 24 + stone);
+        aggregate.data[i] = aggregate.data[i + 1] = aggregate.data[i + 2] = height;
+        aggregate.data[i + 3] = 255;
+        const rough = Math.round(155 + random() * 38 + broad * 6);
+        sheen.data[i] = sheen.data[i + 1] = sheen.data[i + 2] = rough;
+        sheen.data[i + 3] = 255;
+      }
+    }
+    dCtx.putImageData(asphalt, 0, 0);
+    bCtx.putImageData(aggregate, 0, 0);
+    rCtx.putImageData(sheen, 0, 0);
+    for (const ctx of [dCtx, rCtx, bCtx]) ctx.scale(2, 2);
 
-    // Base dark aggregate asphalt
-    dCtx.fillStyle = '#1e222a';
-    dCtx.fillRect(0, 0, size, size);
-
-    rCtx.fillStyle = '#b4b4b4'; // ~0.70 matte asphalt
-    rCtx.fillRect(0, 0, size, size);
-
-    bCtx.fillStyle = '#808080';
-    bCtx.fillRect(0, 0, size, size);
-
-    // Fine aggregate noise
-    for (let i = 0; i < 14000; i++) {
-      const x = Math.random() * size;
-      const y = Math.random() * size;
-      const v = 22 + Math.floor(Math.random() * 24);
-      dCtx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
-      dCtx.fillRect(x, y, 2, 2);
-
-      const bv = 95 + Math.floor(Math.random() * 70);
-      bCtx.fillStyle = `rgb(${bv},${bv},${bv})`;
-      bCtx.fillRect(x, y, 2, 2);
+    // Hairline repair seams and subtle tar patches interrupt the uniform base.
+    for (const fromX of [54, 137, 337, 458]) {
+      const fromY = 55 + random() * 300;
+      dCtx.beginPath();
+      dCtx.moveTo(fromX, fromY);
+      for (let k = 1; k <= 5; k++) {
+        dCtx.lineTo(fromX + k * 3 + random() * 6, fromY + k * 7 + random() * 5);
+      }
+      dCtx.strokeStyle = 'rgba(84,88,96,.25)';
+      dCtx.lineWidth = 1.45;
+      dCtx.stroke();
+      dCtx.strokeStyle = 'rgba(12,15,20,.48)';
+      dCtx.lineWidth = 0.55;
+      dCtx.stroke();
     }
 
     // Subtle tire wear tracks along 4 lanes
@@ -133,17 +163,17 @@ export class ProceduralTextures {
 
     // Wet reflective puddle patches in roughness map (dark = glossy)
     for (let i = 0; i < 20; i++) {
-      const px = Math.random() * size;
-      const py = Math.random() * size;
-      const rx = 28 + Math.random() * 68;
-      const ry = 40 + Math.random() * 90;
+      const px = random() * size;
+      const py = random() * size;
+      const rx = 28 + random() * 68;
+      const ry = 40 + random() * 90;
       const grad = rCtx.createRadialGradient(px, py, 4, px, py, Math.max(rx, ry));
       grad.addColorStop(0, 'rgba(18,18,18,0.92)');
       grad.addColorStop(0.55, 'rgba(38,38,38,0.62)');
       grad.addColorStop(1, 'rgba(180,180,180,0)');
       rCtx.fillStyle = grad;
       rCtx.beginPath();
-      rCtx.ellipse(px, py, rx, ry, Math.random() * Math.PI, 0, Math.PI * 2);
+      rCtx.ellipse(px, py, rx, ry, random() * Math.PI, 0, Math.PI * 2);
       rCtx.fill();
     }
 
@@ -237,9 +267,11 @@ export class ProceduralTextures {
   ): BuildingTextureSet {
     const w = 512;
     const h = 512;
-    const [dCanvas, dCtx] = this.createCanvas(w, h);
-    const [eCanvas, eCtx] = this.createCanvas(w, h);
-    const [rCanvas, rCtx] = this.createCanvas(w, h);
+    const [dCanvas, dCtx] = this.createCanvas(w * 2, h * 2);
+    const [eCanvas, eCtx] = this.createCanvas(w * 2, h * 2);
+    const [rCanvas, rCtx] = this.createCanvas(w * 2, h * 2);
+    for (const ctx of [dCtx, eCtx, rCtx]) ctx.scale(2, 2);
+    const random = materialRandom({ 'glass-blue': 112, 'glass-teal': 381, 'tokyo-commercial': 793, 'modern-tower': 3821 }[style]);
 
     const isGlass = style === 'glass-blue' || style === 'glass-teal';
     dCtx.fillStyle =
@@ -264,7 +296,7 @@ export class ProceduralTextures {
     const cellH = h / rows;
 
     for (let r = 0; r < rows; r++) {
-      const floorLitBias = 0.25 + Math.random() * 0.55;
+      const floorLitBias = 0.25 + random() * 0.55;
       for (let c = 0; c < cols; c++) {
         const padX = isGlass ? 3 : 5;
         const padY = isGlass ? 4 : 6;
@@ -277,13 +309,13 @@ export class ProceduralTextures {
         rCtx.fillStyle = '#242424';
         rCtx.fillRect(wx, wy, ww, wh);
 
-        const lit = Math.random() < floorLitBias;
+        const lit = random() < floorLitBias;
         if (lit) {
-          const warm = Math.random() < 0.62;
+          const warm = random() < 0.62;
           const tint = warm
-            ? `rgb(${235 + Math.floor(Math.random() * 20)}, ${195 + Math.floor(Math.random() * 35)}, ${135 + Math.floor(Math.random() * 45)})`
-            : `rgb(${170 + Math.floor(Math.random() * 40)}, ${220 + Math.floor(Math.random() * 30)}, 255)`;
-          const brightness = 0.45 + Math.random() * 0.55;
+            ? `rgb(${235 + Math.floor(random() * 20)}, ${195 + Math.floor(random() * 35)}, ${135 + Math.floor(random() * 45)})`
+            : `rgb(${170 + Math.floor(random() * 40)}, ${220 + Math.floor(random() * 30)}, 255)`;
+          const brightness = 0.45 + random() * 0.55;
           dCtx.fillStyle = tint;
           dCtx.globalAlpha = 0.65 * brightness;
           dCtx.fillRect(wx, wy, ww, wh);
@@ -300,6 +332,24 @@ export class ProceduralTextures {
         } else {
           dCtx.fillStyle = isGlass ? '#1b2c44' : '#161b24';
           dCtx.fillRect(wx, wy, ww, wh);
+        }
+
+        // Mullions, pane reflections and sill highlights survive oblique viewing.
+        const pane = dCtx.createLinearGradient(wx, wy, wx + ww, wy + wh);
+        pane.addColorStop(0, 'rgba(156,199,243,.25)');
+        pane.addColorStop(.42, 'rgba(161,200,236,.05)');
+        pane.addColorStop(1, 'rgba(1,5,15,.40)');
+        dCtx.fillStyle = pane;
+        dCtx.fillRect(wx, wy, ww, wh);
+        dCtx.fillStyle = 'rgba(10,18,32,.65)';
+        dCtx.fillRect(wx + ww * .57, wy, .75, wh);
+        dCtx.fillStyle = 'rgba(170,207,230,.35)';
+        dCtx.fillRect(wx, wy, ww, .65);
+        if (lit && random() < .35) {
+          for (let slat = 2.5; slat < wh * .46; slat += 2.4) {
+            eCtx.fillStyle = 'rgba(22,25,32,.32)';
+            eCtx.fillRect(wx + 1, wy + slat, ww - 2, .65);
+          }
         }
       }
       // Horizontal floor spandrel band

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import './style.css';
 import { InputState, PAINT_PRESETS, StageId, VehicleId } from './types';
@@ -21,16 +22,21 @@ import { SoundEngine } from './audio/SoundEngine';
 import { HudManager } from './ui/HudManager';
 import { PersonalBests } from './PersonalBests';
 import { RecordsDialog } from './ui/RecordsDialog';
+import { getGraphicsSettings, isGraphicsQuality, loadGraphicsQuality, saveGraphicsQuality } from './render/GraphicsQuality';
 
 function bootstrap(): void {
   const container = document.getElementById('app')!;
 
   // 1. WebGL Renderer
   const renderer = new THREE.WebGLRenderer({
-    antialias: true,
+    antialias: false, // The scene renders off-screen; SMAA runs after the final composite.
     powerPreference: 'high-performance',
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  let graphicsQuality = loadGraphicsQuality(matchMedia('(pointer: coarse)').matches ? 'performance' : 'high');
+  const graphicsSettings = () => getGraphicsSettings(
+    graphicsQuality, innerWidth, innerHeight, devicePixelRatio, renderer.capabilities.maxTextureSize,
+  );
+  renderer.setPixelRatio(graphicsSettings().pixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -59,10 +65,39 @@ function bootstrap(): void {
   composer.addPass(renderPass);
   composer.addPass(bloomPass);
   composer.addPass(outputPass);
+  const smaaPass = new SMAAPass(innerWidth, innerHeight);
+  composer.addPass(smaaPass);
 
   // 3. Shared Subsystems & Initial Detailed Game Stage (Tokyo)
   const textures = new ProceduralTextures(renderer);
   const weather = new WeatherSystem(scene, renderer, bloomPass, textures);
+  const qualityControls = document.querySelectorAll<HTMLSelectElement>('[data-graphics-quality]');
+  const resizeGraphics = () => {
+    const { pixelRatio, shadowSize, antialias } = graphicsSettings();
+    const w = innerWidth;
+    const h = innerHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    // Resize both targets with the same effective scale. Bloom sizes itself.
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(w, h);
+    composer.setPixelRatio(pixelRatio);
+    composer.setSize(w, h);
+    smaaPass.enabled = antialias;
+    weather.setShadowQuality(shadowSize);
+  };
+  qualityControls.forEach((control) => {
+    control.value = graphicsQuality;
+    control.addEventListener('change', () => {
+      if (!isGraphicsQuality(control.value)) return;
+      graphicsQuality = control.value;
+      saveGraphicsQuality(graphicsQuality);
+      qualityControls.forEach((other) => { other.value = graphicsQuality; });
+      resizeGraphics();
+    });
+  });
+  resizeGraphics();
+
 
   let currentStageId: StageId = 'tokyo';
   let world = new GameTerrainWorld(scene, textures, currentStageId);
@@ -440,6 +475,8 @@ function bootstrap(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) records.flush();
   });
+  qualityControls.forEach((control) => control.addEventListener('focus', clearHeldInput));
+
   renderer.domElement.addEventListener('pointerdown', (ev) => {
     if (ev.button === 0 && isPlaying && currentVehicleId === 'tank') {
       sound.initOnGesture();
@@ -452,6 +489,7 @@ function bootstrap(): void {
     e.target instanceof Element && Boolean(e.target.closest('[data-records-open]'));
   window.addEventListener('keydown', (e) => {
     if (recordsDialog.isOpen || isRecordsButtonActivation(e)) return;
+    if (e.target instanceof HTMLSelectElement) return;
     if (
       e.code === 'Space' ||
       e.code === 'ArrowUp' ||
@@ -563,6 +601,7 @@ function bootstrap(): void {
 
   window.addEventListener('keyup', (e) => {
     if (recordsDialog.isOpen || isRecordsButtonActivation(e)) return;
+    if (e.target instanceof HTMLSelectElement) return;
     if (
       e.code === 'Space' ||
       e.code === 'ArrowUp' ||
@@ -631,15 +670,7 @@ function bootstrap(): void {
   bindTouch('touch-boost', 'boost');
   bindTouch('touch-fire', 'fireCannon');
 
-  window.addEventListener('resize', () => {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
-    composer.setSize(w, h);
-    bloomPass.setSize(w, h);
-  });
+  window.addEventListener('resize', resizeGraphics);
 
   // 6. Fixed-Timestep Simulation & Render Loop
   let lastTime = performance.now();
