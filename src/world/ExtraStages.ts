@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { BoostPad, BuildingBox, JumpRamp, RealRoadSegment, StageId } from '../types';
 import { WaterSurface } from './WaterSurface';
-import type { ScenicStage } from './ScenicKit';
+import { mountPortCabins } from './PortWheel';
+import { StageAssetKit, type ScenicStage } from './ScenicKit';
+import { arenaFramePlacements } from './ArenaFrames';
 
 export interface SplineSample {
   x: number;
@@ -14,6 +16,7 @@ export interface SplineSample {
 
 export interface ExtraStageContext {
   scene: THREE.Scene;
+  addDispose: (cleanup: () => void) => void;
   addScenic: (stage: ScenicStage, samples: SplineSample[], width: number, start: number) => void;
   root: THREE.Group;
   spawn: { x: number; z: number; heading: number };
@@ -882,6 +885,11 @@ function buildStuntStage(ctx: ExtraStageContext): void {
     addJumpRampMesh(ctx, item.r, item.col, item.ring);
   }
 
+  // Fetch only on this stage. The existing solid launch surfaces remain the fallback.
+  const frames = new StageAssetKit(ctx.root, 'arena-frames.glb', 'Blender / Odaiba launch frames');
+  ctx.addDispose(() => frames.dispose());
+  void frames.populate(arenaFramePlacements(ctx.jumpRamps));
+
   // Giant Slowly Rotating Neon Ferris Wheel overlooking Odaiba Harbor
   const wheelCenter = new THREE.Group();
   wheelCenter.position.set(490, 74, -460);
@@ -904,6 +912,7 @@ function buildStuntStage(ctx: ExtraStageContext): void {
   ctx.geometries.push(wheelTorus.geometry, spokeGeo, podGeo);
   ctx.nightEmissiveMats.push(wheelRimMat, gondolaMat);
   wheelCenter.add(wheelTorus);
+  const pods: THREE.Mesh[] = [];
 
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
@@ -914,7 +923,11 @@ function buildStuntStage(ctx: ExtraStageContext): void {
     const pod = new THREE.Mesh(podGeo, gondolaMat);
     pod.position.set(Math.cos(a) * 60, Math.sin(a) * 60, 0);
     wheelCenter.add(pod);
+    pods.push(pod);
   }
+
+  const cabins = mountPortCabins(wheelCenter, pods);
+  ctx.addDispose(() => cabins.dispose());
 
   const legGeo = new THREE.CylinderGeometry(1.6, 2.2, 82, 8);
   const legMat = new THREE.MeshStandardMaterial({ color: 0xe6edf7, roughness: 0.4 });
@@ -930,5 +943,6 @@ function buildStuntStage(ctx: ExtraStageContext): void {
 
   ctx.addAnimatedUpdate((elapsed) => {
     wheelCenter.rotation.z = elapsed * 0.18;
+    cabins.update(wheelCenter.rotation.z);
   });
 }

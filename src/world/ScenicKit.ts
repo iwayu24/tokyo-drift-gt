@@ -14,7 +14,7 @@ export const scenery = {
 } as const;
 export type ScenicStage = keyof typeof scenery;
 type Part = typeof scenery[ScenicStage][number];
-export type StageAssetPose = { part: string; x: number; y: number; z: number; yaw: number };
+export type StageAssetPose = { part: string; x: number; y: number; z: number; yaw: number; pitch?: number; scaleZ?: number };
 type Pose = StageAssetPose & { part: Part };
 
 export function inspectableScenicPlacements(
@@ -81,14 +81,15 @@ export class StageAssetKit {
     parent.add(this.root);
   }
 
-  async populate(poses: StageAssetPose[]) {
-    if (poses.length === 0 || this.disposed) return;
+  async populate(poses: StageAssetPose[]): Promise<boolean> {
+    if (poses.length === 0 || this.disposed) return false;
     try {
       const model = await loadScenery(this.file);
-      if (this.disposed) return;
+      if (this.disposed) return false;
       const pivot = new THREE.Object3D();
       const baked = new THREE.Matrix4();
       const local = new THREE.Matrix4();
+      const loadedParts = new Set<string>();
       for (const part of new Set(poses.map(p => p.part))) {
         const node = model.getObjectByName(part);
         if (!node) continue;
@@ -99,11 +100,13 @@ export class StageAssetKit {
           const mesh = new THREE.InstancedMesh(obj.geometry, obj.material, locations.length);
           mesh.name = 'Roadside / ' + part;
           mesh.receiveShadow = true;
-          mesh.castShadow = part === 'stunt_marshal' || part === 'coast_board_rack';
+          loadedParts.add(part);
+          mesh.castShadow = part === 'stunt_marshal' || part === 'coast_board_rack' || part === 'hakone_portal';
           local.multiplyMatrices(inv, obj.matrixWorld);
-          locations.forEach(({ x, y, z, yaw }, i) => {
+          locations.forEach(({ x, y, z, yaw, pitch = 0, scaleZ = 1 }, i) => {
             pivot.position.set(x, y, z);
-            pivot.rotation.set(0, yaw, 0);
+            pivot.rotation.set(pitch, yaw, 0, 'YXZ');
+            pivot.scale.set(1, 1, scaleZ);
             pivot.updateMatrix();
             baked.multiplyMatrices(pivot.matrix, local);
             mesh.setMatrixAt(i, baked);
@@ -112,8 +115,13 @@ export class StageAssetKit {
           this.root.add(mesh);
         });
       }
+      const complete = poses.every(p => loadedParts.has(p.part));
+      if (!complete) this.dispose();
+      return complete;
     } catch (err) {
       console.warn('Optional roadside models could not be loaded.', err);
+      this.dispose();
+      return false;
     }
   }
 

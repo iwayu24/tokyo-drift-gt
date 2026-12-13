@@ -1,3 +1,4 @@
+import { ginzaRepairPoses } from './GinzaRepairs';
 import * as THREE from 'three';
 import { createLampPoolMaterial } from '../render/GroundLighting';
 import { BoostPad, BuildingBox, JumpRamp, RealRoadSegment, StageId } from '../types';
@@ -6,9 +7,14 @@ import { WaterSurface, WaterWeatherUniforms } from './WaterSurface';
 import { CityArchitecture } from './CityArchitecture';
 import { CityServiceKit } from './CityServiceKit';
 import { CityKit } from './CityKit';
+import { detailedStreetTrees } from './CityTrees';
 import { addCityDetails } from './CityDetailKit';
+import { portPlacements } from './PortKit';
 import { HarborKit, harborPlacements } from './HarborKit';
-import { ScenicKit, StageAssetKit, inspectableScenicPlacements, type ScenicStage } from './ScenicKit';
+import { ScenicKit, StageAssetKit, inspectableScenicPlacements, type ScenicStage, type StageAssetPose } from './ScenicKit';
+import { lakesidePlacements, railPlacements, suspensionPlacements } from './Lakeside';
+import { alpinePlacements } from './AlpinePlacements';
+import { shonanMarinaPlacements } from './ShonanMarina';
 import { mountainPlacements } from './MountainPlacements';
 import { shonanPlacements } from './ShonanCoast';
 import { buildStreetDetails } from './StreetDetails';
@@ -38,6 +44,13 @@ export class GameTerrainWorld {
   private shonanKit?: StageAssetKit;
   private harborKit?: HarborKit;
   private mountainKit?: StageAssetKit;
+  private ginzaRepairs?: StageAssetKit;
+  private detailedTrees?: StageAssetKit;
+  private detailedSignals?: StageAssetKit;
+  private alpineKit?: StageAssetKit;
+  private marinaKit?: StageAssetKit;
+  private portKit?: StageAssetKit;
+  private stageDisposals: Array<() => void> = [];
   private geometries: THREE.BufferGeometry[] = [];
   private materials: THREE.Material[] = [];
 
@@ -80,6 +93,7 @@ export class GameTerrainWorld {
     return {
       scene: this.scene,
       root: this.root,
+      addDispose: (fn) => { this.stageDisposals.push(fn); },
       addScenic: (stage, samples, width, start) => this.addScenic(stage, samples, width, start),
       spawn: this.spawn,
       colliders: this.colliders,
@@ -225,6 +239,13 @@ export class GameTerrainWorld {
     this.shonanKit?.dispose();
     this.harborKit?.dispose();
     this.mountainKit?.dispose();
+    this.ginzaRepairs?.dispose();
+    this.detailedTrees?.dispose();
+    this.detailedSignals?.dispose();
+    this.alpineKit?.dispose();
+    this.marinaKit?.dispose();
+    this.portKit?.dispose();
+    this.stageDisposals.splice(0).forEach(fn => fn());
     this.waterSurface?.dispose();
     this.waterSurface = null;
     this.scene.remove(this.root);
@@ -389,6 +410,11 @@ export class GameTerrainWorld {
     this.root.add(crossInst);
     this.extraUpdaters.push(buildStreetDetails({ root: this.root, geometries: this.geometries, materials: this.materials }, centers, roadWidth, asphaltMat, isGinza));
 
+    if (isGinza) {
+      this.ginzaRepairs = new StageAssetKit(this.root, 'ginza-repairs.glb', 'Blender / Ginza asphalt repairs');
+      void this.ginzaRepairs.populate(ginzaRepairPoses(centers));
+    }
+
     // Central Drift Plaza & Monument
     const plazaGeo = new THREE.RingGeometry(roundaboutRadius + 0.5, 34, 48);
     plazaGeo.rotateX(-Math.PI / 2);
@@ -524,7 +550,17 @@ export class GameTerrainWorld {
     this.buildCityPerimeterAndSkyline(cityHalfExtent, buildingMats);
     this.buildCityGantrySigns();
     this.buildCityStreetLamps(lampPositions);
-    this.buildCityTrees(treePositions);
+    const { eligible, retained, poses } = detailedStreetTrees(treePositions, isGinza);
+    this.buildCityTrees(retained);
+    if (eligible.length) {
+      const fallback = new THREE.Group();
+      this.root.add(fallback);
+      this.buildCityTrees(eligible,fallback);
+      this.detailedTrees = new StageAssetKit(this.root, 'city-trees.glb', 'Blender / Varied street trees');
+      void this.detailedTrees.populate(poses).then((registered) => {
+        if (registered) fallback.visible = false;
+      });
+    }
     this.buildCityVending(vendingPositions);
     this.buildCityTrafficLights(centers);
 
@@ -722,7 +758,8 @@ export class GameTerrainWorld {
     this.root.add(poles, arms, bulbs, pools);
   }
 
-  private buildCityTrees(positions: THREE.Vector3[]): void {
+  private buildCityTrees(positions: THREE.Vector3[], parent = this.root): void {
+    if (!positions.length) return;
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3b2c22, roughness: 0.9 });
     const leafMat = new THREE.MeshStandardMaterial({ color: 0x264833, roughness: 0.82 });
     const trunkGeo = new THREE.CylinderGeometry(0.18, 0.24, 2.8, 6);
@@ -742,7 +779,7 @@ export class GameTerrainWorld {
       d.updateMatrix();
       crowns.setMatrixAt(i, d.matrix);
     });
-    this.root.add(trunks, crowns);
+    parent.add(trunks, crowns);
   }
 
   private buildCityVending(positions: { x: number; z: number; rotY: number }[]): void {
@@ -789,11 +826,13 @@ export class GameTerrainWorld {
     const nsR = new THREE.MeshBasicMaterial({ color: 0x22080a });
     const ewG = new THREE.MeshBasicMaterial({ color: 0x082216 });
     const ewR = new THREE.MeshBasicMaterial({ color: 0xff2844 });
+    const nsY = new THREE.MeshBasicMaterial({ color: 0x201208 });
+    const ewY = new THREE.MeshBasicMaterial({ color: 0x201208 });
     const pGeo = new THREE.CylinderGeometry(0.12, 0.14, 5.8, 6);
     const bGeo = new THREE.BoxGeometry(1.6, 0.5, 0.4);
     const lGeo = new THREE.SphereGeometry(0.18, 6, 6);
     this.geometries.push(pGeo, bGeo, lGeo);
-    this.materials.push(poleMat, nsG, nsR, ewG, ewR);
+    this.materials.push(poleMat, nsG, nsR, ewG, ewR, nsY, ewY);
 
     const poles = new THREE.InstancedMesh(pGeo, poleMat, intersections.length * 2);
     const boxes = new THREE.InstancedMesh(bGeo, poleMat, intersections.length * 2);
@@ -801,9 +840,18 @@ export class GameTerrainWorld {
     const nsRedLamps = new THREE.InstancedMesh(lGeo, nsR, intersections.length);
     const ewLamps = new THREE.InstancedMesh(lGeo, ewG, intersections.length);
     const ewRedLamps = new THREE.InstancedMesh(lGeo, ewR, intersections.length);
+    const nsAmberLamps = new THREE.InstancedMesh(lGeo, nsY, intersections.length);
+    const ewAmberLamps = new THREE.InstancedMesh(lGeo, ewY, intersections.length);
+    const assets: StageAssetPose[] = [];
     const d = new THREE.Object3D();
 
     intersections.forEach((pt, idx) => {
+      assets.push(
+        { part: 'signal_mast', x: pt.x + 13.5, y: .34, z: pt.z + 13.5, yaw: 0 },
+        { part: 'signal_head', x: pt.x + 12.2, y: 5.5, z: pt.z + 13.5, yaw: 0 },
+        { part: 'signal_mast', x: pt.x - 13.5, y: .34, z: pt.z - 13.5, yaw: Math.PI / 2 },
+        { part: 'signal_head', x: pt.x - 13.5, y: 5.5, z: pt.z - 12.2, yaw: -Math.PI / 2 },
+      );
       d.position.set(pt.x + 13.5, 2.9, pt.z + 13.5);
       d.rotation.set(0, 0, 0);
       d.updateMatrix();
@@ -814,6 +862,9 @@ export class GameTerrainWorld {
       d.position.set(pt.x + 11.7, 5.5, pt.z + 13.25);
       d.updateMatrix();
       nsLamps.setMatrixAt(idx, d.matrix);
+      d.position.set(pt.x + 12.2, 5.5, pt.z + 13.25);
+      d.updateMatrix();
+      nsAmberLamps.setMatrixAt(idx, d.matrix);
       d.position.set(pt.x + 12.7, 5.5, pt.z + 13.25);
       d.updateMatrix();
       nsRedLamps.setMatrixAt(idx, d.matrix);
@@ -828,26 +879,35 @@ export class GameTerrainWorld {
       d.position.set(pt.x - 13.25, 5.5, pt.z - 11.7);
       d.updateMatrix();
       ewLamps.setMatrixAt(idx, d.matrix);
+      d.position.set(pt.x - 13.25, 5.5, pt.z - 12.2);
+      d.updateMatrix();
+      ewAmberLamps.setMatrixAt(idx, d.matrix);
       d.position.set(pt.x - 13.25, 5.5, pt.z - 12.7);
       d.updateMatrix();
       ewRedLamps.setMatrixAt(idx, d.matrix);
     });
-    this.root.add(poles, boxes, nsLamps, nsRedLamps, ewLamps, ewRedLamps);
+    this.root.add(poles, boxes, nsLamps, nsRedLamps, ewLamps, ewRedLamps, nsAmberLamps, ewAmberLamps);
+    this.detailedSignals = new StageAssetKit(this.root, 'city-signals.glb', 'Blender / Three-aspect signals');
+    void this.detailedSignals.populate(assets).then(ok => {
+      if (ok) poles.visible = boxes.visible = false;
+    });
 
     this.trafficLightsUpdater = (elapsed: number) => {
       const cycle = elapsed % 14;
+      nsY.color.setHex(cycle >= 6 && cycle < 7.5 ? 0xffc422 : 0x201208);
+      ewY.color.setHex(cycle >= 12.5 ? 0xffc422 : 0x201208);
       if (cycle < 6) {
         nsG.color.setHex(0x18ff92); nsR.color.setHex(0x22080a);
         ewG.color.setHex(0x082216); ewR.color.setHex(0xff2844);
       } else if (cycle < 7.5) {
-        nsG.color.setHex(0xffc422); nsR.color.setHex(0x22080a);
+        nsG.color.setHex(0x082216); nsR.color.setHex(0x22080a);
         ewG.color.setHex(0x082216); ewR.color.setHex(0xff2844);
       } else if (cycle < 12.5) {
         nsG.color.setHex(0x082216); nsR.color.setHex(0xff2844);
         ewG.color.setHex(0x18ff92); ewR.color.setHex(0x22080a);
       } else {
         nsG.color.setHex(0x082216); nsR.color.setHex(0xff2844);
-        ewG.color.setHex(0xffc422); ewR.color.setHex(0x22080a);
+        ewG.color.setHex(0x082216); ewR.color.setHex(0x22080a);
       }
     };
   }
@@ -856,15 +916,30 @@ export class GameTerrainWorld {
   // STAGE 2: HAKONE ALPINE TOUGE (MOUNTAIN PASS + SUSPENSION BRIDGE + LAKE ASHI)
   // =========================================================================
   private addScenic(stage: ScenicStage, samples: SplineSample[], width: number, start: number): void {
-    void this.scenicKit?.populate(inspectableScenicPlacements(stage, samples, width, start, (x, z) => this.getMeshHeightAt(x, z)));
+    const ground = (x: number, z: number) => this.getMeshHeightAt(x, z);
+    const legacyPoses = inspectableScenicPlacements(stage, samples, width, start, ground);
+    void this.scenicKit?.populate(legacyPoses);
     if (stage === 'wangan' || stage === 'stunt') {
       this.harborKit = new HarborKit(this.root);
       void this.harborKit.populate(harborPlacements(stage, samples, width, start));
+      this.portKit = new StageAssetKit(this.root, 'port-kit.glb', 'Blender / Bay port and Odaiba');
+      void this.portKit.populate(portPlacements(stage, samples));
     }
     if (stage === 'hakone' || stage === 'fuji') {
       this.mountainKit = new StageAssetKit(this.root, 'mountain-kit.glb', 'Blender / mountain equipment');
-      void this.mountainKit.populate(mountainPlacements(stage, samples, width, start, (x, z) => this.getMeshHeightAt(x, z)));
+      const mountain = mountainPlacements(stage, samples, width, start, ground);
+      void this.mountainKit.populate(mountain);
+      this.alpineKit = new StageAssetKit(this.root, 'alpine-kit.glb', 'Blender / Alpine terrain and shrine');
+      const shore = lakesidePlacements(stage, samples, ground);
+      void this.alpineKit.populate(alpinePlacements(stage, samples, width, start, ground, [...legacyPoses, ...mountain, ...shore]));
+      this.addLakeKit(shore);
     }
+  }
+
+  private addLakeKit(poses: StageAssetPose[], fallback?: THREE.Object3D): void {
+    const kit = new StageAssetKit(this.root, 'lakeside-kit.glb', 'Blender / Lakeside and bridge');
+    this.stageDisposals.push(() => kit.dispose());
+    void kit.populate(poses).then(ok => { if (ok && fallback) fallback.visible = false; });
   }
 
   private buildHakoneStage(): void {
@@ -1044,6 +1119,8 @@ export class GameTerrainWorld {
     this.addScenic('shonan', samples, 18, 25);
     this.shonanKit = new StageAssetKit(this.root, 'shonan-coast.glb', 'Blender / Shonan coast');
     void this.shonanKit.populate(shonanPlacements(samples, 18, 25, (x, z) => this.getMeshHeightAt(x, z)));
+    this.marinaKit = new StageAssetKit(this.root, 'shonan-marina.glb', 'Blender / Shonan marina');
+    void this.marinaKit.populate(shonanMarinaPlacements(samples,18,(x,z)=>this.getMeshHeightAt(x,z)));
   }
 
   // =========================================================================
@@ -1342,6 +1419,7 @@ export class GameTerrainWorld {
         caps.setMatrixAt(idx, d.matrix);
       });
       this.root.add(posts, caps);
+      if (this.stageId === 'hakone') this.addLakeKit(railPlacements(samples), posts);
     }
   }
 
@@ -1361,6 +1439,9 @@ export class GameTerrainWorld {
       this.root.add(pier);
     }
 
+    // The lightweight portal stays visible if the detailed model is unavailable.
+    const fallback = new THREE.Group();
+    this.root.add(fallback);
     // Two towering red suspension pylons
     const pylonIndices = [Math.floor(bridgeSamples.length * 0.25), Math.floor(bridgeSamples.length * 0.75)];
     const colGeo = new THREE.BoxGeometry(1.4, 38, 1.4);
@@ -1380,8 +1461,9 @@ export class GameTerrainWorld {
       const topBar = new THREE.Mesh(barGeo, pylonMat);
       topBar.position.set(s.x, s.y + 34, s.z);
       topBar.rotation.y = Math.atan2(s.tx, s.tz);
-      this.root.add(cL, cR, topBar);
+      fallback.add(cL, cR, topBar);
     }
+    this.addLakeKit(suspensionPlacements(bridgeSamples), fallback);
   }
 
   private buildHakoneForestAndArches(roadSamples: SplineSample[]): void {
@@ -1398,6 +1480,7 @@ export class GameTerrainWorld {
       const z = (rand() - 0.5) * 1980;
       const y = this.getMeshHeightAt(x, z);
       if (y < 4.5) continue;
+      if (x > -281 && x < -247 && z > 402 && z < 425) continue; // lakeside lay-by
 
       let minD2 = Infinity;
       for (let i = 0; i < roadSamples.length; i += 2) {

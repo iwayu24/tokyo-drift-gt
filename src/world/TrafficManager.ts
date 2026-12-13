@@ -162,6 +162,7 @@ export class TrafficManager {
         model,
         taxi: style.roofLamp && model === 'sedan',
         braking: false,
+        wheelMotion: { travel: 0, turn: 0 },
         crashed: false,
         vx: 0,
         vy: 0,
@@ -313,6 +314,7 @@ export class TrafficManager {
       const toZ = aimZ - v.z;
       const distToTarget = Math.hypot(toX, toZ);
 
+      const previousHeading = v.heading;
       if (distToTarget < 4.0) {
         const next = v.pointIndex + v.dir;
         if (next >= 0 && next < v.segment.points.length) {
@@ -330,6 +332,10 @@ export class TrafficManager {
         v.heading += diff * Math.min(1, dt * 6.5);
       }
 
+      // Only count actual road travel. A crash or respawn must not spin a wheel by
+      // the distance teleported; keep accumulating even while the far LOD is active.
+      v.wheelMotion.travel += v.speed * dt;
+      if (v.speed > .01) v.wheelMotion.turn += v.heading - previousHeading;
       v.x += Math.sin(v.heading) * v.speed * dt;
       v.z += Math.cos(v.heading) * v.speed * dt;
       v.y = this.getElevationAt(v.x, v.z);
