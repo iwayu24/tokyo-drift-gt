@@ -31,6 +31,10 @@ Real-time 3D browser driving game built with Three.js, TypeScript, and Vite — 
 | `1`–`7` | Switch stage |
 | `T` / `P` / `L` / `M` / `R` | Weather / Paint / Lights / Audio / Reset |
 
+## Personal Bests / 自己ベスト
+
+Open 自己ベスト from the title screen or driving HUD to compare each road vehicle's top speed and best banked drift combo by stage. Records are saved in this browser during free roam; Police Chase runs do not count. The dialog pauses the game, and Escape returns you to the same view.
+
 ## Local Development
 
 ```bash

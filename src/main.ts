@@ -19,6 +19,8 @@ import { VEHICLE_ORDER, VEHICLE_SPECS } from './vehicle/ExtraVehicles';
 import { CameraController } from './camera/CameraController';
 import { SoundEngine } from './audio/SoundEngine';
 import { HudManager } from './ui/HudManager';
+import { PersonalBests } from './PersonalBests';
+import { RecordsDialog } from './ui/RecordsDialog';
 
 function bootstrap(): void {
   const container = document.getElementById('app')!;
@@ -85,6 +87,10 @@ function bootstrap(): void {
   // 4. Player Vehicle, Physics & 120mm Weapons
   let paintIndex = 0;
   let currentVehicleId: VehicleId = 'ferrari';
+  const records = new PersonalBests();
+  let recordEligible = true;
+  const canSetRecords = () =>
+    isPlaying && recordEligible && currentVehicleId !== 'tank' && !police.isEnabled();
   const carModel = new CarModel(textures, PAINT_PRESETS[paintIndex].hex);
   scene.add(carModel.root);
 
@@ -121,7 +127,10 @@ function bootstrap(): void {
   const muzzleDir = new THREE.Vector3();
 
   const carPhysics = new CarPhysics({
-    onBankDrift: (pts) => hud.showBankedToast(pts),
+    onBankDrift: (pts) => {
+      hud.showBankedToast(pts);
+      if (canSetRecords()) records.bankDrift(currentStageId, currentVehicleId, pts);
+    },
     onCollision: (ev) => {
       effects.spawnSparks(ev.x, ev.y, ev.z, ev.intensity);
       camCtrl.addShake(Math.min(0.65, ev.intensity * 0.035));
@@ -206,6 +215,7 @@ function bootstrap(): void {
     if (nextId === currentStageId) return;
     const nextStage = STAGES[nextId];
     currentStageId = nextId;
+    recordEligible = true;
     hud.setActiveStage(nextId);
 
     world.dispose();
@@ -265,6 +275,7 @@ function bootstrap(): void {
 
   const togglePoliceMode = () => {
     const next = !police.isEnabled();
+    if (!next) recordEligible = false;
     police.setEnabled(next, carPhysics.x, carPhysics.z, carPhysics.heading);
     hud.setPoliceEnabled(next);
     if (next) {
@@ -287,6 +298,7 @@ function bootstrap(): void {
   };
 
   const exitChaseToFreeRoam = () => {
+    recordEligible = true;
     hud.hideChaseModal();
     police.setEnabled(false);
     hud.setPoliceEnabled(false);
@@ -317,6 +329,7 @@ function bootstrap(): void {
   };
 
   const selectVehicle = (id: VehicleId) => {
+    if (isPlaying && id !== currentVehicleId) recordEligible = false;
     currentVehicleId = id;
     carModel.setVehicle(id);
     carPhysics.setVehicle(id);
@@ -344,6 +357,7 @@ function bootstrap(): void {
   };
 
   const resetCar = () => {
+    recordEligible = true;
     if (police.isEnabled() && police.getState().status === 'busted') {
       retryChase();
       return;
@@ -386,6 +400,46 @@ function bootstrap(): void {
     fireCannon: false,
   };
   let clickFireQueued = false;
+  const clearHeldInput = () => {
+    for (const key of Object.keys(input) as Array<keyof InputState>) input[key] = false;
+    clickFireQueued = false;
+  };
+  const recordsStage = document.querySelector<HTMLSelectElement>('#records-stage')!;
+  const recordsBody = document.querySelector<HTMLTableSectionElement>('#records-table-body')!;
+  const recordVehicles = VEHICLE_ORDER.filter((id) => id !== 'tank');
+  const formatNumber = new Intl.NumberFormat('ja-JP');
+  for (const stage of Object.values(STAGES)) {
+    recordsStage.add(new Option(stage.label, stage.id));
+  }
+  const renderRecords = () => {
+    const stage = recordsStage.value as StageId;
+    recordsBody.replaceChildren(...recordVehicles.map((vehicle) => {
+      const best = records.get(stage, vehicle);
+      const row = document.createElement('tr');
+      const label = document.createElement('th');
+      label.scope = 'row';
+      label.textContent = VEHICLE_SPECS[vehicle].label;
+      row.append(label);
+      row.insertCell().textContent = best.topSpeedKmh > 0 ? `${formatNumber.format(best.topSpeedKmh)} km/h` : '—';
+      row.insertCell().textContent = best.bestDriftCombo > 0 ? `${formatNumber.format(best.bestDriftCombo)} pt` : '—';
+      return row;
+    }));
+  };
+  const recordsDialog = new RecordsDialog(document.querySelector<HTMLDialogElement>('#records-dialog')!, () => {
+    clearHeldInput();
+    records.flush();
+    recordsStage.value = currentStageId;
+    renderRecords();
+  });
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-records-open]')) {
+    button.addEventListener('click', () => recordsDialog.open(button));
+  }
+  recordsStage.addEventListener('change', renderRecords);
+  window.addEventListener('blur', clearHeldInput);
+  window.addEventListener('pagehide', () => records.flush());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) records.flush();
+  });
   renderer.domElement.addEventListener('pointerdown', (ev) => {
     if (ev.button === 0 && isPlaying && currentVehicleId === 'tank') {
       sound.initOnGesture();
@@ -393,7 +447,11 @@ function bootstrap(): void {
     }
   });
 
+  const isRecordsButtonActivation = (e: KeyboardEvent) =>
+    (e.code === 'Enter' || e.code === 'Space') &&
+    e.target instanceof Element && Boolean(e.target.closest('[data-records-open]'));
   window.addEventListener('keydown', (e) => {
+    if (recordsDialog.isOpen || isRecordsButtonActivation(e)) return;
     if (
       e.code === 'Space' ||
       e.code === 'ArrowUp' ||
@@ -504,6 +562,7 @@ function bootstrap(): void {
   });
 
   window.addEventListener('keyup', (e) => {
+    if (recordsDialog.isOpen || isRecordsButtonActivation(e)) return;
     if (
       e.code === 'Space' ||
       e.code === 'ArrowUp' ||
@@ -606,6 +665,10 @@ function bootstrap(): void {
     requestAnimationFrame(tick);
     const frameDt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
+    if (recordsDialog.isOpen) {
+      if (isPlaying) sound.update(latestTelemetry, false, police.getState());
+      return;
+    }
 
     if (hitStopTimer > 0) {
       hitStopTimer = Math.max(0, hitStopTimer - frameDt);
@@ -636,6 +699,12 @@ function bootstrap(): void {
           policeBoxes,
           world.boostPads
         );
+        // A vehicle or mode change can preserve momentum and a pending combo.
+        // Re-arm only after stopping, so the new record cannot inherit either.
+        if (!recordEligible && latestTelemetry.speedKmh < 1 && latestTelemetry.driftScore === 0) {
+          recordEligible = true;
+        }
+        if (canSetRecords()) records.recordSpeed(currentStageId, currentVehicleId, latestTelemetry.speedKmh);
         accumulator -= fixedDt;
       }
     } else {

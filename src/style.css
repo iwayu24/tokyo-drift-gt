@@ -1157,3 +1157,81 @@ body {
     display: none;
   }
 }
+
+/* Driver log: native dialog stays above the WebGL canvas and HUD. */
+#btn-title-records {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: .35rem .6rem;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  margin: .65rem auto 0;
+  padding: .45rem 1rem;
+  border: 1px solid #567680;
+  border-radius: .45rem;
+  color: #ecfcff;
+  background: #11252e;
+  font: inherit;
+  cursor: pointer;
+}
+#btn-title-records span {
+  color: #a9dce3;
+  font-size: .68rem;
+  letter-spacing: .09em;
+}
+.btn-records:focus-visible,
+.records-dialog :focus-visible {
+  outline: 2px solid #9efaff;
+  outline-offset: 3px;
+}
+.records-dialog {
+  box-sizing: border-box;
+  margin: auto;
+  width: min(34rem, calc(100% - 1.5rem));
+  max-height: calc(100% - 1.5rem);
+  overflow-y: auto;
+  padding: clamp(.8rem, 4vw, 1.5rem);
+  border: 1px solid #568890;
+  border-radius: 1rem;
+  color: #effdff;
+  background: #10212b;
+  box-shadow: 0 1rem 4rem #0009;
+  line-height: 1.6;
+}
+.records-dialog:not([open]) { display: none; }
+.records-dialog::backdrop { background: rgba(2, 9, 14, .76); }
+.records-header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: .75rem;
+}
+.records-header h2, .records-kicker { margin: 0; }
+.records-kicker { color: #8ce9ed; letter-spacing: .16em; font-size: .75rem; }
+.records-dialog #records-help, .records-footnote { margin: .7rem 0; color: #bcdae3; }
+.records-dialog label { font-size: .85rem; }
+.records-dialog select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: .4rem .6rem;
+  border: 1px solid #72919c;
+  border-radius: .35rem;
+  font: inherit;
+  color: #effdff;
+  background: #192f3b;
+}
+.records-dialog .records-close { min-height: 44px; white-space: nowrap; }
+.records-table {
+  width: 100%;
+  margin-top: .85rem;
+  border-collapse: collapse;
+  font-size: clamp(.72rem, 2.7vw, .95rem);
+}
+.records-table th, .records-table td { padding: .42rem .25rem; border-bottom: 1px solid #3c5966; }
+.records-table th { text-align: left; }
+.records-table td { text-align: right; font-variant-numeric: tabular-nums; }
+.records-footnote { font-size: .8rem; }
