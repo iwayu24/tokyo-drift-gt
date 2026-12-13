@@ -1,0 +1,40 @@
+# TOKYO DRIFT GT
+
+Real-time 3D browser driving game built with Three.js, TypeScript, and Vite — featuring 7 Japanese stages, 4 selectable vehicles (including the Type-10 MBT tank with a 120mm cannon), Police Chase Mode, and 3D airborne stunts.
+
+## Stages (`1`–`7`)
+1. **東京・丸の内** — Tokyo urban avenues & skyscrapers
+2. **箱根・峠** — Alpine winding mountain pass & Lake Ashi suspension bridge
+3. **湘南・海 R134** — Sagami Bay oceanfront straight & Enoshima causeway
+4. **銀座・ナイト** — Neon twilight metropolis
+5. **湾岸・サイバースカイライン** — Elevated Tokyo Bay highway, Cyber Light-Arch Tunnel, Boost Pads & Sky-Ring jumps
+6. **富士・雪氷ドリフト峠** — Low-grip snow/ice touge with Vermilion Torii Gates & Mt. Fuji
+7. **お台場・メガスタントパーク** — Open stunt arena with 10 mega ramps, 8 boost pads, floating stunt rings & Ferris wheel
+
+## Vehicles (`G`)
+- **Ferrari 458 GT** — 500+ km/h hypercar
+- **10式戦車 Type-10 MBT** — 360° rotating turret (`Q`/`E`), fireable 120mm cannon (`F` or Left-Click), 15m blast radius
+- **Apex F1 Hyper-Racer** — 600 km/h open-wheel downforce racer
+- **Giga Monster Crusher** — Lifted monster truck with massive tires
+
+## Controls
+| Key | Action |
+| --- | --- |
+| `W A S D` / Arrows | Drive, brake, steer |
+| `Space` | Drift / Handbrake |
+| `Shift` | Nitrous Boost |
+| `G` | Cycle vehicle |
+| `Q` / `E` | Rotate tank turret |
+| `F` / Left-Click | Fire 120mm tank cannon |
+| `X` | Toggle Police Chase Mode |
+| `V` / `C` | Driver view / Cycle cameras |
+| `1`–`7` | Switch stage |
+| `T` / `P` / `L` / `M` / `R` | Weather / Paint / Lights / Audio / Reset |
+
+## Local Development
+
+```bash
+npm install
+npm run dev
+npm run build
+```

@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>TOKYO DRIFT GT — 都市・山岳・海 3D実在マップ滑走</title>
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <!-- Title Overlay over live 3D showcase -->
+    <div id="title-overlay" class="title-overlay">
+      <div class="title-card">
+        <div class="title-badge">REAL-WORLD 3D GEOSPATIAL DRIVING</div>
+        <h1 class="title-heading">TOKYO DRIFT <span>GT</span></h1>
+        <p class="title-subtitle">実在3D地理データ連動 — 都市 × 山岳峠 × 湘南海岸を500km/hで滑走</p>
+
+        <div class="title-stage-grid">
+          <button class="title-stage-card active" type="button" data-stage="tokyo">
+            <span class="tsc-num">1</span>
+            <span class="tsc-body"><b>東京・丸の内</b><small>実在3D都市モデル</small></span>
+          </button>
+          <button class="title-stage-card" type="button" data-stage="hakone">
+            <span class="tsc-num">2</span>
+            <span class="tsc-body"><b>箱根・峠</b><small>山岳ワインディング</small></span>
+          </button>
+          <button class="title-stage-card" type="button" data-stage="shonan">
+            <span class="tsc-num">3</span>
+            <span class="tsc-body"><b>湘南・海 R134</b><small>相模湾シーサイド</small></span>
+          </button>
+          <button class="title-stage-card" type="button" data-stage="ginza">
+            <span class="tsc-num">4</span>
+            <span class="tsc-body"><b>銀座・ナイト</b><small>トワイライト都市</small></span>
+          </button>
+          <button class="title-stage-card" type="button" data-stage="wangan">
+            <span class="tsc-num">5</span>
+            <span class="tsc-body"><b>湾岸・サイバー</b><small>海上トンネル＆ブースト</small></span>
+          </button>
+          <button class="title-stage-card" type="button" data-stage="fuji">
+            <span class="tsc-num">6</span>
+            <span class="tsc-body"><b>富士・雪氷峠</b><small>鳥居＆雪氷ドリフト</small></span>
+          </button>
+          <button class="title-stage-card" type="button" data-stage="stunt">
+            <span class="tsc-num">7</span>
+            <span class="tsc-body"><b>メガスタント</b><small>巨大ジャンプ10連発</small></span>
+          </button>
+        </div>
+
+        <div class="title-vehicle-row">
+          <button class="vehicle-chip active" type="button" data-vehicle="ferrari">FERRARI 458</button>
+          <button class="vehicle-chip" type="button" data-vehicle="tank">TYPE-10 戦車</button>
+          <button class="vehicle-chip" type="button" data-vehicle="formula">APEX F1</button>
+          <button class="vehicle-chip" type="button" data-vehicle="monster">MONSTER</button>
+        </div>
+
+        <div class="title-features">
+          <div class="feat-item"><span class="feat-key">WASD / 矢印</span><span>走行・旋回 / <b>SPACE</b> ドリフト / <b>SHIFT</b> ナイトロ</span></div>
+          <div class="feat-item"><span class="feat-key">G / Q·E / F</span><span>乗物切替（戦車・F1）・砲塔旋回・120mm大砲発射</span></div>
+          <div class="feat-item"><span class="feat-key">V / X / 1–7</span><span>視点切替・パトカー追跡・全7ステージ</span></div>
+        </div>
+        <button id="btn-drive" class="btn-drive" type="button">
+          <span class="btn-drive-jp">走り出す</span>
+          <span class="btn-drive-en">DRIVE NOW</span>
+        </button>
+        <button id="btn-drive-police" class="btn-drive-police" type="button">
+          <span class="btn-drive-jp">パトカー追跡モードで出撃</span>
+          <span class="btn-drive-en">POLICE CHASE</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- In-game HUD -->
+    <div id="hud" class="hud hidden">
+      <div id="speed-vignette" class="speed-vignette"></div>
+      <div id="police-vignette" class="police-vignette"></div>
+      <!-- Top Left: Stats & Police Chase HUD -->
+      <div class="hud-top-left-stack">
+        <div class="hud-top-left glass-panel">
+          <div class="brand-row">
+            <span class="brand-dot"></span>
+            <span id="hud-area-name" class="brand-name">東京・丸の内</span>
+            <span id="hud-plateau-badge" class="geo-badge">PLATEAU 0</span>
+          </div>
+          <div id="hud-coords" class="geo-coords">35.6812°N 139.7636°E • 3.0m</div>
+          <div class="stats-grid">
+            <div class="stat-cell">
+              <span class="stat-label">TOTAL DRIFT</span>
+              <span id="hud-total-drift" class="stat-value">0</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">BEST COMBO</span>
+              <span id="hud-best-drift" class="stat-value">0</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">TOP SPEED</span>
+              <span id="hud-top-speed" class="stat-value">0 <small>km/h</small></span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">DISTANCE</span>
+              <span id="hud-distance" class="stat-value">0.00 <small>km</small></span>
+            </div>
+          </div>
+        </div>
+
+        <div id="police-hud" class="police-hud glass-panel hidden">
+          <div class="police-header-row">
+            <span id="police-status" class="police-status">PURSUIT</span>
+            <span id="police-stars" class="police-stars">★☆☆☆☆</span>
+            <span id="police-heat-label" class="police-heat-label">HEAT 1</span>
+          </div>
+          <div class="police-metrics-row">
+            <div class="police-metric">
+              <span class="stat-label">UNITS</span>
+              <span id="police-units" class="police-metric-val">2</span>
+            </div>
+            <div class="police-metric">
+              <span class="stat-label">TAKEDOWNS</span>
+              <span id="police-takedowns" class="police-metric-val">0</span>
+            </div>
+            <div class="police-metric">
+              <span class="stat-label">BOUNTY</span>
+              <span id="police-bounty" class="police-metric-val">$0</span>
+            </div>
+          </div>
+          <div id="police-bar-wrap" class="police-bar-wrap hidden">
+            <span id="police-bar-label" class="police-bar-label">EVASION</span>
+            <div class="police-bar-track"><div id="police-bar-fill" class="police-bar-fill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage Loading Toast -->
+      <div id="stage-loading" class="stage-loading">地形・実道路データ読込中...</div>
+
+      <!-- Top Center: Active Drift Banner -->
+      <div id="drift-banner" class="drift-banner">
+        <div class="drift-tag">DRIFT SLIDE</div>
+        <div class="drift-score-row">
+          <span id="drift-score" class="drift-score">+0</span>
+          <span id="drift-mult" class="drift-mult">x1</span>
+        </div>
+        <div class="drift-angle-row">
+          <span id="drift-angle">0°</span>
+          <div class="drift-bar-track"><div id="drift-bar-fill" class="drift-bar-fill"></div></div>
+        </div>
+      </div>
+
+      <div id="drift-toast" class="drift-toast">BANKED +0</div>
+      <div id="chase-toast" class="chase-toast">POLICE TAKEDOWN! +2,500</div>
+      <div id="busted-alert" class="busted-alert">BUSTED WARNING — 振り切れ!</div>
+
+      <!-- Top Right: 7 Stages & Quick Controls -->
+      <div class="hud-top-right">
+        <div class="spot-row">
+          <button class="hud-pill spot-pill active" type="button" data-stage="tokyo">
+            <span class="pill-key">1</span><span>東京</span>
+          </button>
+          <button class="hud-pill spot-pill" type="button" data-stage="hakone">
+            <span class="pill-key">2</span><span>箱根</span>
+          </button>
+          <button class="hud-pill spot-pill" type="button" data-stage="shonan">
+            <span class="pill-key">3</span><span>湘南</span>
+          </button>
+          <button class="hud-pill spot-pill" type="button" data-stage="ginza">
+            <span class="pill-key">4</span><span>銀座</span>
+          </button>
+          <button class="hud-pill spot-pill" type="button" data-stage="wangan">
+            <span class="pill-key">5</span><span>湾岸(光)</span>
+          </button>
+          <button class="hud-pill spot-pill" type="button" data-stage="fuji">
+            <span class="pill-key">6</span><span>富士(雪)</span>
+          </button>
+          <button class="hud-pill spot-pill" type="button" data-stage="stunt">
+            <span class="pill-key">7</span><span>スタント</span>
+          </button>
+        </div>
+        <div class="ctrl-row">
+          <button id="btn-driver" class="hud-pill" type="button" title="ドライバー視点 (V)">
+            <span class="pill-key">V</span>
+            <span class="pill-label">DRIVER</span>
+          </button>
+          <button id="btn-weather" class="hud-pill" type="button" title="天候・時間帯 (T)">
+            <span class="pill-key">T</span>
+            <span class="pill-label">GOLDEN HOUR</span>
+          </button>
+          <button id="btn-camera" class="hud-pill" type="button" title="カメラ視点 (C)">
+            <span class="pill-key">C</span>
+            <span class="pill-label">CHASE</span>
+          </button>
+          <button id="btn-paint" class="hud-pill" type="button" title="ボディカラー (P)">
+            <span class="pill-key">P</span>
+            <span id="paint-swatch" class="paint-swatch"></span>
+            <span class="pill-label">ROSSO</span>
+          </button>
+          <button id="btn-vehicle" class="hud-pill" type="button" title="乗物切替 (G)">
+            <span class="pill-key">G</span>
+            <span class="pill-label">FERRARI 458</span>
+          </button>
+          <button id="btn-lights" class="hud-pill active" type="button" title="ヘッドライト (L)">
+            <span class="pill-key">L</span>
+            <span class="pill-label">LIGHTS ON</span>
+          </button>
+          <button id="btn-sound" class="hud-pill active" type="button" title="サウンド (M)">
+            <span class="pill-key">M</span>
+            <span class="pill-label">AUDIO</span>
+          </button>
+          <button id="btn-police" class="hud-pill" type="button" title="パトカー追跡 (X)">
+            <span class="pill-key">X</span>
+            <span class="pill-label">POLICE</span>
+          </button>
+          <button id="btn-reset" class="hud-pill" type="button" title="位置リセット (R)">
+            <span class="pill-key">R</span>
+            <span class="pill-label">RESET</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Left: Live Rotating Minimap -->
+      <div class="hud-bottom-left glass-panel minimap-wrap">
+        <canvas id="minimap-canvas" width="188" height="188"></canvas>
+        <div class="minimap-label">NAVIGATION MAP</div>
+      </div>
+
+      <!-- Bottom Center: Compact Key Legend -->
+      <div class="hud-bottom-center-stack">
+        <div class="glass-panel key-legend">
+          <span><b>WASD</b> 走行</span>
+          <span><b>SPACE</b> ドリフト</span>
+          <span><b>G</b> 乗物切替</span>
+          <span><b>Q/E</b> 砲塔</span>
+          <span><b>F/クリック</b> 大砲</span>
+          <span><b>X</b> パトカー</span>
+          <span><b>1-7</b> ステージ</span>
+        </div>
+      </div>
+
+      <!-- Tank Tactical Gunner Reticle & Reload HUD -->
+      <div id="tank-reticle" class="tank-reticle hidden">
+        <div class="reticle-ring">
+          <div class="reticle-cross-h"></div>
+          <div class="reticle-cross-v"></div>
+          <div class="reticle-dot"></div>
+        </div>
+        <div class="tank-ammo-bar glass-panel">
+          <span id="tank-ammo-label" class="tank-ammo-label">120mm READY [F / CLICK] • Q/E TURRET</span>
+          <div class="tank-reload-track"><div id="tank-reload-fill" class="tank-reload-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- Busted Modal -->
+      <div id="chase-modal" class="chase-modal">
+        <div class="chase-modal-card glass-panel">
+          <div class="chase-modal-tag">HIGHWAY PATROL INTERCEPTION</div>
+          <h2 class="chase-modal-title">BUSTED! 検挙されました</h2>
+          <div class="chase-modal-stats">
+            <div class="modal-stat"><span class="stat-label">CHASE TIME</span><b id="modal-time">0s</b></div>
+            <div class="modal-stat"><span class="stat-label">TAKEDOWNS</span><b id="modal-takedowns">0</b></div>
+            <div class="modal-stat"><span class="stat-label">MAX HEAT</span><b id="modal-heat">★1</b></div>
+            <div class="modal-stat"><span class="stat-label">BOUNTY</span><b id="modal-bounty">$0</b></div>
+          </div>
+          <div class="chase-modal-actions">
+            <button id="btn-chase-retry" class="btn-chase-retry" type="button">再挑戦 RETRY [R]</button>
+            <button id="btn-chase-freeroam" class="btn-chase-freeroam" type="button">フリーランへ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Right: Motorsport Tachometer -->
+      <div class="hud-bottom-right">
+        <canvas id="tacho-canvas" width="270" height="230"></canvas>
+      </div>
+
+      <!-- Touch Controls -->
+      <div id="touch-controls" class="touch-controls">
+        <div class="touch-left">
+          <button id="touch-left" class="touch-btn" type="button">◀</button>
+          <button id="touch-right" class="touch-btn" type="button">▶</button>
+        </div>
+        <div class="touch-right">
+          <button id="touch-fire" class="touch-btn touch-fire hidden" type="button">FIRE</button>
+          <button id="touch-boost" class="touch-btn touch-nitro" type="button">N2O</button>
+          <button id="touch-drift" class="touch-btn touch-drift" type="button">DRIFT</button>
+          <button id="touch-brake" class="touch-btn" type="button">BRK</button>
+          <button id="touch-gas" class="touch-btn touch-gas" type="button">GAS</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
