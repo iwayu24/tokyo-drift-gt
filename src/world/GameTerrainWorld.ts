@@ -4,6 +4,8 @@ import { BoostPad, BuildingBox, JumpRamp, RealRoadSegment, StageId } from '../ty
 import { ProceduralTextures } from '../textures/ProceduralTextures';
 import { WaterSurface, WaterWeatherUniforms } from './WaterSurface';
 import { CityArchitecture } from './CityArchitecture';
+import { CityServiceKit } from './CityServiceKit';
+import { CityKit } from './CityKit';
 import { buildStreetDetails } from './StreetDetails';
 import { buildExtraStage, ExtraStageContext, SplineSample } from './ExtraStages';
 
@@ -25,6 +27,8 @@ export class GameTerrainWorld {
   private scene: THREE.Scene;
   private textures: ProceduralTextures;
   private root = new THREE.Group();
+  private serviceKit?: CityServiceKit;
+  private cityKit?: CityKit;
   private geometries: THREE.BufferGeometry[] = [];
   private materials: THREE.Material[] = [];
 
@@ -204,6 +208,8 @@ export class GameTerrainWorld {
   }
 
   public dispose(): void {
+    this.serviceKit?.dispose();
+    this.cityKit?.dispose();
     this.waterSurface?.dispose();
     this.waterSurface = null;
     this.scene.remove(this.root);
@@ -436,6 +442,8 @@ export class GameTerrainWorld {
       emissives: this.nightEmissiveMats,
     }, buildingMats, neonMats, isGinza);
     architecture.carriageway(centers, roadWidth);
+    const serviceKit = this.serviceKit = new CityServiceKit(this.root);
+    const cityKit = this.cityKit = new CityKit(this.root, isGinza);
 
     const lampPositions: { x: number; z: number; rotY: number }[] = [];
     const treePositions: THREE.Vector3[] = [];
@@ -489,9 +497,13 @@ export class GameTerrainWorld {
         }
 
         architecture.block(minX, maxX, minZ, maxZ);
+        serviceKit.block(minX, maxX, minZ, maxZ, isGinza);
+        cityKit.block(minX, maxX, minZ, maxZ);
       }
     }
     architecture.flush();
+    serviceKit.load();
+    void cityKit.load();
 
     this.buildCityPerimeterAndSkyline(cityHalfExtent, buildingMats);
     this.buildCityGantrySigns();

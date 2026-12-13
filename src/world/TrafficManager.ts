@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { RealRoadSegment, TrafficBox } from '../types';
+import { TrafficFleet, TrafficVisual } from './TrafficFleet';
 
-interface TrafficVehicle {
+interface TrafficVehicle extends TrafficVisual {
   group: THREE.Group;
-  rollGroup: THREE.Group;
   segment: RealRoadSegment;
   pointIndex: number;
   dir: 1 | -1;
@@ -16,7 +16,6 @@ interface TrafficVehicle {
   heading: number;
   halfW: number;
   halfL: number;
-  brakeMesh: THREE.Mesh;
 
   // Dynamic crash & rollover physics state
   crashed: boolean;
@@ -34,6 +33,7 @@ interface TrafficVehicle {
 
 export class TrafficManager {
   private scene: THREE.Scene;
+  private readonly fleet: TrafficFleet;
   private vehicles: TrafficVehicle[] = [];
   private getElevationAt: (x: number, z: number) => number;
   private onCrashBounce?: (x: number, y: number, z: number, intensity: number) => void;
@@ -48,6 +48,7 @@ export class TrafficManager {
     }
   ) {
     this.scene = scene;
+    this.fleet = new TrafficFleet(scene);
     this.getElevationAt = getElevationAt;
     this.onCrashBounce = callbacks?.onCrashBounce;
     this.onCrashedSmoke = callbacks?.onCrashedSmoke;
@@ -64,7 +65,10 @@ export class TrafficManager {
     this.vehicles = [];
 
     const drivable = segments.filter((s) => s.isMajor && s.length >= 40 && s.points.length >= 2);
-    if (drivable.length === 0) return;
+    if (drivable.length === 0) {
+      this.fleet.draw([], 0, 0);
+      return;
+    }
 
     const palette = [
       { body: 0xe6eaf2, roofLamp: false },
@@ -74,18 +78,6 @@ export class TrafficManager {
       { body: 0x2d4b7a, roofLamp: false },
       { body: 0x8e96a3, roofLamp: false },
     ];
-
-    const sharedWheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.22, 12);
-    sharedWheelGeo.rotateZ(Math.PI / 2);
-    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x15181e, roughness: 0.7 });
-    const glassMat = new THREE.MeshPhysicalMaterial({
-      color: 0x121924,
-      roughness: 0.1,
-      metalness: 0.3,
-      clearcoat: 1.0,
-    });
-    const headMat = new THREE.MeshBasicMaterial({ color: 0xfff6dc });
-    const taxiLampMat = new THREE.MeshBasicMaterial({ color: 0xffc83d });
 
     for (let i = 0; i < count; i++) {
       const seg = drivable[i % drivable.length];
@@ -137,59 +129,8 @@ export class TrafficManager {
       rollGroup.position.y = 0.65;
       g.add(rollGroup);
 
-      const bodyMat = new THREE.MeshPhysicalMaterial({
-        color: style.body,
-        metalness: 0.55,
-        roughness: 0.26,
-        clearcoat: 0.85,
-        clearcoatRoughness: 0.1,
-      });
-
       const bodyW = isKeiVan ? 1.72 : 1.82;
       const bodyL = isKeiVan ? 3.85 : 4.35;
-      const lowerH = isKeiVan ? 0.75 : 0.62;
-
-      const chassis = new THREE.Mesh(new THREE.BoxGeometry(bodyW, lowerH, bodyL), bodyMat);
-      chassis.position.y = 0.58 - 0.65;
-      chassis.castShadow = true;
-      rollGroup.add(chassis);
-
-      const cabin = new THREE.Mesh(
-        new THREE.BoxGeometry(bodyW * 0.88, isKeiVan ? 0.72 : 0.52, bodyL * (isKeiVan ? 0.72 : 0.5)),
-        glassMat
-      );
-      cabin.position.set(0, 0.58 + lowerH * 0.5 + (isKeiVan ? 0.32 : 0.22) - 0.65, isKeiVan ? 0.15 : -0.1);
-      rollGroup.add(cabin);
-
-      if (style.roofLamp) {
-        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 0.26), taxiLampMat);
-        lamp.position.set(0, 1.5 - 0.65, 0.1);
-        rollGroup.add(lamp);
-      }
-
-      const hlL = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.16), headMat);
-      hlL.position.set(-0.58, 0.64 - 0.65, bodyL * 0.5 + 0.01);
-      const hlR = hlL.clone();
-      hlR.position.x = 0.58;
-      rollGroup.add(hlL, hlR);
-
-      const brakeMat = new THREE.MeshBasicMaterial({ color: 0xcc1828 });
-      const tailBar = new THREE.Mesh(new THREE.PlaneGeometry(bodyW * 0.82, 0.15), brakeMat);
-      tailBar.position.set(0, 0.66 - 0.65, -bodyL * 0.5 - 0.01);
-      tailBar.rotation.y = Math.PI;
-      rollGroup.add(tailBar);
-
-      const wheelPositions = [
-        [-bodyW * 0.47, 0.32 - 0.65, bodyL * 0.31],
-        [bodyW * 0.47, 0.32 - 0.65, bodyL * 0.31],
-        [-bodyW * 0.47, 0.32 - 0.65, -bodyL * 0.31],
-        [bodyW * 0.47, 0.32 - 0.65, -bodyL * 0.31],
-      ];
-      for (const [wx, wy, wz] of wheelPositions) {
-        const w = new THREE.Mesh(sharedWheelGeo, wheelMat);
-        w.position.set(wx, wy, wz);
-        rollGroup.add(w);
-      }
 
       g.position.set(x, y, z);
       g.rotation.y = heading;
@@ -211,7 +152,10 @@ export class TrafficManager {
         heading,
         halfW: bodyW * 0.5,
         halfL: bodyL * 0.5,
-        brakeMesh: tailBar,
+        paint: new THREE.Color(style.body),
+        isVan: isKeiVan,
+        taxi: style.roofLamp && !isKeiVan,
+        braking: false,
         crashed: false,
         vx: 0,
         vy: 0,
@@ -225,6 +169,7 @@ export class TrafficManager {
         smokeAccum: 0,
       });
     }
+    this.fleet.draw(this.vehicles, spawnNear?.x ?? 0, spawnNear?.z ?? 0);
   }
 
   /**
@@ -259,7 +204,7 @@ export class TrafficManager {
     v.angVz = rollSign * (6.2 + Math.min(6.5, impactSpeed * 0.12));
     v.angVx = (Math.random() - 0.5) * 4.5;
     v.angVy = (Math.random() - 0.5) * 5.2;
-    (v.brakeMesh.material as THREE.MeshBasicMaterial).color.setHex(0xff283c);
+    v.braking = true;
   }
 
   public update(dt: number, playerX: number, playerZ: number): void {
@@ -351,7 +296,7 @@ export class TrafficManager {
 
       const targetSpeed = blocked ? 0 : v.baseSpeed;
       v.speed += (targetSpeed - v.speed) * Math.min(1, dt * (blocked ? 5.5 : 2.2));
-      (v.brakeMesh.material as THREE.MeshBasicMaterial).color.setHex(blocked ? 0xff283c : 0x99121e);
+      v.braking = blocked;
 
       const leftX = Math.cos(v.heading);
       const leftZ = -Math.sin(v.heading);
@@ -387,6 +332,7 @@ export class TrafficManager {
       v.group.rotation.y = v.heading;
       v.rollGroup.rotation.set(0, 0, 0);
     }
+    this.fleet.draw(this.vehicles, playerX, playerZ);
   }
 
   private respawnVehicle(v: TrafficVehicle): void {
