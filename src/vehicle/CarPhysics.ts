@@ -268,7 +268,15 @@ export class CarPhysics {
     const driftMaxSteer = THREE.MathUtils.lerp(0.70, 0.38, Math.min(1, speedKmh / 500));
     const maxSteer = (this.isDrifting || input.handbrake) ? Math.max(baseMaxSteer, driftMaxSteer) : baseMaxSteer;
     const targetSteer = rawSteer * maxSteer;
-    const steerRate = rawSteer !== 0 ? 9.0 : 10.5;
+    // Take up steering and yaw faster on a deliberate handbrake turn. This
+    // changes response, not momentum: there is no button-edge impulse to stack.
+    // Ease out as slip builds so countersteer and deep-angle recovery stay stock.
+    const entry = input.handbrake && rawSteer !== 0 && !this.isAirborne &&
+      this.vehicleId !== 'tank' && rawSteer * vLateral <= 0.5
+      ? THREE.MathUtils.smoothstep(vForward, 7, 15) *
+        (1 - THREE.MathUtils.smoothstep(this.driftAngleDeg, 8, 30))
+      : 0;
+    const steerRate = rawSteer !== 0 ? 9.0 + 12 * entry : 10.5;
     this.steeringAngle += (targetSteer - this.steeringAngle) * Math.min(1, dt * steerRate);
 
     // 2. Nitrous Boost
@@ -445,7 +453,7 @@ export class CarPhysics {
       }
     }
 
-    const yawResp = input.handbrake ? 11.0 : driftingNow ? 9.5 : 8.5;
+    const yawResp = input.handbrake ? 11.0 + 12 * entry : driftingNow ? 9.5 : 8.5;
     this.angularVel += (targetAngVel + driftAlignTorque - this.angularVel) * Math.min(1, dt * yawResp);
 
     const prevHeading = this.heading;

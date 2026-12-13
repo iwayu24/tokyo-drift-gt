@@ -51,6 +51,18 @@ Choose **銀座**, then use **T** to compare twilight, midnight rain and noon. T
 - Ginza shops have real recesses, glass, doors and display objects. Street markings, inspection covers and patches are visual only and do not change the road physics.
 - The original sidewalk planters were modeled in Blender. Regenerate the GLB with `blender -b -t 2 --python tools/build-ginza-street-furniture.py`.
 
+## Sharp drift and detailed street fleet
+
+- Turn and hold **Space** (handbrake) together to start the drift more quickly. Holding Space in a straight line does not add yaw. The extra steering response fades as the slip angle builds and does not change regular cornering.
+- The Tokyo and Ginza sidewalks add original Blender shelters, bicycles, postboxes, drink kiosks, tactile paving, wayfinding and service equipment. They are decorative and do not alter the road/collision geometry.
+- NPC traffic uses original Blender sedan and van silhouettes with a taxi variant, modeled windows, wheel faces and lamps. Nearby cars use the detailed geometry; traffic farther away switches to simpler meshes. The AI routes and collision shapes are unchanged.
+
+To regenerate the original assets, run Blender in background mode with one of `tools/build-city-kit.py`, `tools/build-city-service-kit.py`, or `tools/build-traffic.py`. The repository GLBs are Draco-compressed with glTF Transform. The game uses its bundled decoder; no npm runtime dependency was added.
+
+## Blender asset inventory
+
+See the [live Blender asset checklist](docs/BLENDER-ASSET-CHECKLIST.md) for what's modeled, placed, and still pending on each stage. Update `docs/asset-inventory.json` and run `node tools/render-asset-checklist.mjs` when adding a reusable model or changing placement status. Keep original sources, metric origins, and export names intact. The standalone GLBs in the reusable asset pack can be checked in Godot with `godot --headless --script tools/verify-portable-assets.gd -- /path/to/GLB`. This checks mesh import, not integration or gameplay.
+
 ## Local Development
 
 ```bash

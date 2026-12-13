@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BoostPad, BuildingBox, JumpRamp, RealRoadSegment, StageId } from '../types';
 import { WaterSurface } from './WaterSurface';
+import type { ScenicStage } from './ScenicKit';
 
 export interface SplineSample {
   x: number;
@@ -13,6 +14,7 @@ export interface SplineSample {
 
 export interface ExtraStageContext {
   scene: THREE.Scene;
+  addScenic: (stage: ScenicStage, samples: SplineSample[], width: number, start: number) => void;
   root: THREE.Group;
   spawn: { x: number; z: number; heading: number };
   colliders: BuildingBox[];
@@ -303,6 +305,7 @@ function buildWanganStage(ctx: ExtraStageContext): void {
 
   ctx.setWaterSurface(new WaterSurface(ctx.scene, 0.5, 'ocean'));
   ctx.buildSplineHighway(samples, 20, true, true);
+  ctx.addScenic('wangan', samples, 20, 28);
 
   // Support viaduct piers below the elevated bay highway
   const pierMat = new THREE.MeshStandardMaterial({ color: 0x3b4456, roughness: 0.65, metalness: 0.4 });
@@ -540,6 +543,7 @@ function buildFujiStage(ctx: ExtraStageContext): void {
 
   ctx.setWaterSurface(new WaterSurface(ctx.scene, 2.0, 'lake'));
   ctx.buildSplineHighway(samples, 17, true, true);
+  ctx.addScenic('fuji', samples, 17, 20);
 
   // 1. 6 Giant Vermilion Torii Gates spanning across the highway
   const vermilionMat = new THREE.MeshStandardMaterial({ color: 0xd9261c, roughness: 0.4 });
@@ -687,6 +691,7 @@ function buildStuntStage(ctx: ExtraStageContext): void {
   const arenaMesh = new THREE.Mesh(arenaGeo, arenaMat);
   arenaMesh.receiveShadow = true;
   ctx.root.add(arenaMesh);
+  ctx.addScenic('stunt', [], 0, 0);
 
   // Decorative Plaza Grid & Launch Runway Lines
   const stripeMat = new THREE.MeshStandardMaterial({

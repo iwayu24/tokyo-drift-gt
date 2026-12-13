@@ -4,6 +4,13 @@ import { BoostPad, BuildingBox, JumpRamp, RealRoadSegment, StageId } from '../ty
 import { ProceduralTextures } from '../textures/ProceduralTextures';
 import { WaterSurface, WaterWeatherUniforms } from './WaterSurface';
 import { CityArchitecture } from './CityArchitecture';
+import { CityServiceKit } from './CityServiceKit';
+import { CityKit } from './CityKit';
+import { addCityDetails } from './CityDetailKit';
+import { HarborKit, harborPlacements } from './HarborKit';
+import { ScenicKit, StageAssetKit, inspectableScenicPlacements, type ScenicStage } from './ScenicKit';
+import { mountainPlacements } from './MountainPlacements';
+import { shonanPlacements } from './ShonanCoast';
 import { buildStreetDetails } from './StreetDetails';
 import { buildExtraStage, ExtraStageContext, SplineSample } from './ExtraStages';
 
@@ -25,6 +32,12 @@ export class GameTerrainWorld {
   private scene: THREE.Scene;
   private textures: ProceduralTextures;
   private root = new THREE.Group();
+  private serviceKit?: CityServiceKit;
+  private cityKit?: CityKit;
+  private scenicKit?: ScenicKit;
+  private shonanKit?: StageAssetKit;
+  private harborKit?: HarborKit;
+  private mountainKit?: StageAssetKit;
   private geometries: THREE.BufferGeometry[] = [];
   private materials: THREE.Material[] = [];
 
@@ -50,6 +63,7 @@ export class GameTerrainWorld {
     this.stageId = stageId;
     this.isCityWorld = stageId === 'tokyo' || stageId === 'ginza';
     this.scene.add(this.root);
+    if (!this.isCityWorld) this.scenicKit = new ScenicKit(this.root);
 
     if (this.isCityWorld) {
       this.buildCityStage(stageId === 'ginza');
@@ -66,6 +80,7 @@ export class GameTerrainWorld {
     return {
       scene: this.scene,
       root: this.root,
+      addScenic: (stage, samples, width, start) => this.addScenic(stage, samples, width, start),
       spawn: this.spawn,
       colliders: this.colliders,
       roadSegments: this.roadSegments,
@@ -204,6 +219,12 @@ export class GameTerrainWorld {
   }
 
   public dispose(): void {
+    this.serviceKit?.dispose();
+    this.cityKit?.dispose();
+    this.scenicKit?.dispose();
+    this.shonanKit?.dispose();
+    this.harborKit?.dispose();
+    this.mountainKit?.dispose();
     this.waterSurface?.dispose();
     this.waterSurface = null;
     this.scene.remove(this.root);
@@ -436,6 +457,8 @@ export class GameTerrainWorld {
       emissives: this.nightEmissiveMats,
     }, buildingMats, neonMats, isGinza);
     architecture.carriageway(centers, roadWidth);
+    const serviceKit = this.serviceKit = new CityServiceKit(this.root);
+    const cityKit = this.cityKit = new CityKit(this.root, isGinza);
 
     const lampPositions: { x: number; z: number; rotY: number }[] = [];
     const treePositions: THREE.Vector3[] = [];
@@ -489,9 +512,14 @@ export class GameTerrainWorld {
         }
 
         architecture.block(minX, maxX, minZ, maxZ);
+        serviceKit.block(minX, maxX, minZ, maxZ, isGinza);
+        cityKit.block(minX, maxX, minZ, maxZ);
       }
     }
     architecture.flush();
+    serviceKit.load();
+    void cityKit.load();
+    void addCityDetails(this.root, isGinza);
 
     this.buildCityPerimeterAndSkyline(cityHalfExtent, buildingMats);
     this.buildCityGantrySigns();
@@ -827,6 +855,18 @@ export class GameTerrainWorld {
   // =========================================================================
   // STAGE 2: HAKONE ALPINE TOUGE (MOUNTAIN PASS + SUSPENSION BRIDGE + LAKE ASHI)
   // =========================================================================
+  private addScenic(stage: ScenicStage, samples: SplineSample[], width: number, start: number): void {
+    void this.scenicKit?.populate(inspectableScenicPlacements(stage, samples, width, start, (x, z) => this.getMeshHeightAt(x, z)));
+    if (stage === 'wangan' || stage === 'stunt') {
+      this.harborKit = new HarborKit(this.root);
+      void this.harborKit.populate(harborPlacements(stage, samples, width, start));
+    }
+    if (stage === 'hakone' || stage === 'fuji') {
+      this.mountainKit = new StageAssetKit(this.root, 'mountain-kit.glb', 'Blender / mountain equipment');
+      void this.mountainKit.populate(mountainPlacements(stage, samples, width, start, (x, z) => this.getMeshHeightAt(x, z)));
+    }
+  }
+
   private buildHakoneStage(): void {
     const controlPoints = [
       new THREE.Vector3(-420, 14, 340),
@@ -914,6 +954,7 @@ export class GameTerrainWorld {
     this.buildSplineHighway(samples, 16, true, true);
     this.buildHakoneBridge(this.bridgeSamples, 16);
     this.buildHakoneForestAndArches(samples);
+    this.addScenic('hakone', samples, 16, 10);
   }
 
   // =========================================================================
@@ -1000,6 +1041,9 @@ export class GameTerrainWorld {
     this.buildSplineHighway(samples, 18, true, true);
     this.buildCausewayPiers(this.bridgeSamples, 18);
     this.buildShonanScenery(samples);
+    this.addScenic('shonan', samples, 18, 25);
+    this.shonanKit = new StageAssetKit(this.root, 'shonan-coast.glb', 'Blender / Shonan coast');
+    void this.shonanKit.populate(shonanPlacements(samples, 18, 25, (x, z) => this.getMeshHeightAt(x, z)));
   }
 
   // =========================================================================
