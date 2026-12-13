@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { createLampPoolMaterial } from '../render/GroundLighting';
 import { BoostPad, BuildingBox, JumpRamp, RealRoadSegment, StageId } from '../types';
 import { ProceduralTextures } from '../textures/ProceduralTextures';
 import { WaterSurface, WaterWeatherUniforms } from './WaterSurface';
 import { CityArchitecture } from './CityArchitecture';
+import { buildStreetDetails } from './StreetDetails';
 import { buildExtraStage, ExtraStageContext, SplineSample } from './ExtraStages';
 
 interface SailboatEntry {
@@ -364,6 +366,7 @@ export class GameTerrainWorld {
       }
     }
     this.root.add(crossInst);
+    this.extraUpdaters.push(buildStreetDetails({ root: this.root, geometries: this.geometries, materials: this.materials }, centers, roadWidth, asphaltMat, isGinza));
 
     // Central Drift Plaza & Monument
     const plazaGeo = new THREE.RingGeometry(roundaboutRadius + 0.5, 34, 48);
@@ -470,8 +473,8 @@ export class GameTerrainWorld {
 
         this.colliders.push({ minX, maxX, minZ, maxZ, height: 12 });
 
-        lampPositions.push({ x: minX + 1.6, z: minZ + 14, rotY: Math.PI / 2 });
-        lampPositions.push({ x: maxX - 1.6, z: maxZ - 14, rotY: -Math.PI / 2 });
+        lampPositions.push({ x: minX + 1.6, z: minZ + 14, rotY: -Math.PI / 2 });
+        lampPositions.push({ x: maxX - 1.6, z: maxZ - 14, rotY: Math.PI / 2 });
         lampPositions.push({ x: minX + 14, z: maxZ - 1.6, rotY: 0 });
         lampPositions.push({ x: maxX - 14, z: minZ + 1.6, rotY: Math.PI });
         lampPositions.push({ x: cx, z: minZ + 1.6, rotY: Math.PI });
@@ -650,12 +653,10 @@ export class GameTerrainWorld {
       emissive: new THREE.Color(0xffc878),
       emissiveIntensity: 1.9,
     });
-    const poolMat = new THREE.MeshBasicMaterial({
-      map: this.textures.glowSprite,
-      transparent: true,
-      opacity: 0.14,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
+    const poolMat = createLampPoolMaterial();
+    this.extraUpdaters.push((_elapsed, night) => {
+      // No sunlit disks at noon; increase the spill on wet, dark roads.
+      poolMat.opacity = .16 * THREE.MathUtils.smoothstep(night, .15, 1.28);
     });
     this.materials.push(poleMat, bulbMat, poolMat);
     this.nightEmissiveMats.push(bulbMat);
@@ -663,7 +664,7 @@ export class GameTerrainWorld {
     const poleGeo = new THREE.CylinderGeometry(0.11, 0.16, 7.6, 6);
     const armGeo = new THREE.BoxGeometry(0.14, 0.14, 2.2);
     const bulbGeo = new THREE.BoxGeometry(0.45, 0.14, 0.9);
-    const poolGeo = new THREE.PlaneGeometry(8.5, 8.5);
+    const poolGeo = new THREE.PlaneGeometry(15, 12);
     poolGeo.rotateX(-Math.PI / 2);
     this.geometries.push(poleGeo, armGeo, bulbGeo, poolGeo);
 
@@ -686,8 +687,7 @@ export class GameTerrainWorld {
       d.position.set(p.x + fx * 1.9, 7.36, p.z + fz * 1.9);
       d.updateMatrix();
       bulbs.setMatrixAt(idx, d.matrix);
-      d.position.set(p.x + fx * 2.5, 0.04, p.z + fz * 2.5);
-      d.rotation.set(0, 0, 0);
+      d.position.set(p.x + fx * 4.1, 0.04, p.z + fz * 4.1);
       d.updateMatrix();
       pools.setMatrixAt(idx, d.matrix);
     });

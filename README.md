@@ -43,6 +43,14 @@ Use the **画質** selector on the title screen or in the HUD. **Performance (�
 
 Tokyo and Ginza share the same road layout and collisions as before, but the buildings now vary by district: brick station frontage, stepped offices, corner department stores, quieter low-rise blocks and planted courtyards. Shopfronts, overhangs, window arches, bollards and lane arrows use original, reusable geometry. Repeated pieces are instanced by material; this update does not use assets from the games that inspired it.
 
+## Ginza showcase: street surfaces, storefronts and rain
+
+Choose **銀座**, then use **T** to compare twilight, midnight rain and noon. The wet-reflection pass runs at the first Ginza intersection only when **最高画質** is selected during rain. It samples a mirrored camera through uneven road puddles, not a global mirror. Other modes keep the material and pavement details without paying the cost of the second pass.
+
+- Road cars have individual soft tire-contact masks; they fade out when the car leaves the ground.
+- Ginza shops have real recesses, glass, doors and display objects. Street markings, inspection covers and patches are visual only and do not change the road physics.
+- The original sidewalk planters were modeled in Blender. Regenerate the GLB with `blender -b -t 2 --python tools/build-ginza-street-furniture.py`.
+
 ## Local Development
 
 ```bash

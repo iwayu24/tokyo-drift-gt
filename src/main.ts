@@ -9,6 +9,8 @@ import { InputState, PAINT_PRESETS, StageId, VehicleId } from './types';
 import { STAGES } from './geo/GeoCoords';
 import { ProceduralTextures } from './textures/ProceduralTextures';
 import { GameTerrainWorld } from './world/GameTerrainWorld';
+import { GinzaFurniture } from './world/GinzaFurniture';
+import { shouldReflectWetStreet, WetStreetReflection } from './world/WetStreetReflection';
 import { WeatherSystem } from './world/WeatherSystem';
 import { TrafficManager } from './world/TrafficManager';
 import { PoliceManager } from './world/PoliceManager';
@@ -101,6 +103,9 @@ function bootstrap(): void {
 
   let currentStageId: StageId = 'tokyo';
   let world = new GameTerrainWorld(scene, textures, currentStageId);
+  const ginzaFurniture = new GinzaFurniture(scene);
+  let wetReflection: WetStreetReflection | null = null;
+  const reduceEffects = matchMedia('(prefers-reduced-motion: reduce)');
   const getElev = (x: number, z: number) => world.getMeshHeightAt(x, z);
 
   weather.bindWorldMaterials(
@@ -255,6 +260,12 @@ function bootstrap(): void {
 
     world.dispose();
     world = new GameTerrainWorld(scene, textures, nextId);
+    ginzaFurniture.setActive(nextId === 'ginza');
+    if (nextId !== 'ginza') {
+      wetReflection?.dispose();
+      wetReflection = null;
+    }
+
 
     weather.applyPreset(nextStage.defaultWeather);
     weather.bindWorldMaterials(
@@ -751,6 +762,15 @@ function bootstrap(): void {
 
     weapons.update(simDt, getElev, world.colliders, trafficBoxes, policeBoxes);
     weather.update(simDt, latestTelemetry.x, latestTelemetry.y, latestTelemetry.z);
+    const reflectWet = shouldReflectWetStreet(
+      currentStageId, weather.currentPreset, graphicsQuality, latestTelemetry.x, latestTelemetry.z,
+    );
+    if (reflectWet && !wetReflection) {
+      wetReflection = new WetStreetReflection();
+      scene.add(wetReflection.mesh);
+    }
+    wetReflection?.update(reflectWet, reduceEffects.matches ? 0 : elapsed);
+
     world.update(elapsed, weather.nightFactor, weather.getWaterUniforms());
     carModel.updateVisuals(latestTelemetry, weather.nightFactor, elapsed);
     effects.update(simDt, latestTelemetry);

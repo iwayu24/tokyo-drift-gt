@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildStorefront, SHOP_CEILING, type StorefrontPalette } from './Storefront.ts';
 
 export type Quarter = 'brick' | 'office' | 'retail' | 'laneways' | 'terraces';
 type Lot = { x: number; z: number; w: number; d: number; roadX: -1 | 1; roadZ: -1 | 1 };
@@ -42,6 +43,7 @@ export class CityArchitecture {
   private readonly brick: THREE.MeshStandardMaterial;
   private readonly charcoal: THREE.MeshStandardMaterial;
   private readonly shopGlass: THREE.MeshStandardMaterial;
+  private readonly boutique?: StorefrontPalette;
   private readonly lamp: THREE.MeshStandardMaterial;
   private readonly cyan: THREE.MeshStandardMaterial;
   private readonly pink: THREE.MeshStandardMaterial;
@@ -66,6 +68,18 @@ export class CityArchitecture {
     this.charcoal = this.material(0x242833, .67, .15);
     this.shopGlass = this.material(this.ginza ? 0x244965 : 0x2c454a, .27, .38, this.ginza ? 0x28597f : 0x8b5428);
     this.lamp = this.material(0xffd9a3, .6, 0, 0xffad57);
+    if (ginza) {
+      const glass = this.material(0x9ebacc, .16, .22);
+      glass.transparent = true;
+      glass.opacity = .18;
+      glass.depthWrite = false;
+      this.boutique = {
+        frame: this.charcoal, metal: this.metal, stone: this.pale, lamp: this.lamp, glass,
+        bronze: this.material(0xbf9060, .34, .58),
+        leather: this.material(0x89352c, .60),
+        linen: this.material(0xe5c7a7, .82, 0, 0x937153),
+      };
+    }
     this.cyan = this.material(0x468fae, .43, .26, 0x14bde6);
     this.pink = this.material(0x9b5378, .47, .26, 0xfa3186);
     this.paving = this.material(0x7e766b, .89);
@@ -197,8 +211,11 @@ export class CityArchitecture {
   private retail(p: Lot, shape: number, corner: boolean) {
     const w = p.w * .73, d = p.d * .77, h = 27 + 44 * shape;
     const accent = shape > .46 ? this.cyan : this.pink;
-    this.base(p,w,d,8.4,this.charcoal);
-    this.shop(p,w,d,accent);
+    if (!this.boutique) return;
+    this.stamp(this.charcoal,p.x,(8.74 + SHOP_CEILING) / 2,p.z,w,8.74 - SHOP_CEILING,d,0,true);
+    buildStorefront(p, w, d, shape, this.boutique, (mat, x, y, z, width, height, depth, round) => {
+      this.stamp(mat, x, y, z, width, height, depth, 0, false, round ? this.chamfer : this.cube);
+    });
     if (corner) {
       this.stamp(this.facades[1],p.x,8.74+h/2,p.z,w*.96,h,d*.96,Math.PI/12,true,this.chamfer);
       this.stamp(this.metal,p.x,8.94+h,p.z,w,1,d,Math.PI/12,false,this.chamfer);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ContactShadow } from '../render/GroundLighting';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { CarTelemetry, VehicleId } from '../types';
@@ -38,6 +39,7 @@ export class CarModel {
   private ferrariWheelSpins: THREE.Group[] = [];
   private steeringSpinGroup: THREE.Group | null = null;
 
+  private readonly contactShadow = new ContactShadow();
   private lightsOn = true;
   private cockpitMode = false;
 
@@ -181,21 +183,8 @@ export class CarModel {
       dracoLoader.dispose();
     });
 
-    // 3. Ferrari Contact Ambient Occlusion Shadow Plane (inside ferrariGroup)
-    const texLoader = new THREE.TextureLoader();
-    texLoader.load('/models/ferrari_ao.png', (aoTex) => {
-      const aoMat = new THREE.MeshBasicMaterial({
-        map: aoTex,
-        blending: THREE.MultiplyBlending,
-        toneMapped: false,
-        transparent: true,
-        depthWrite: false,
-      });
-      const aoPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.62, 5.2), aoMat);
-      aoPlane.rotation.x = -Math.PI / 2;
-      aoPlane.position.y = 0.03;
-      this.ferrariGroup.add(aoPlane);
-    });
+    // 3. Ambient contact lies on the terrain, not on the pitching body.
+    this.groundGroup.add(this.contactShadow);
 
     // 4. Japanese License Plate (Rear Bumper)
     const plateMat = new THREE.MeshStandardMaterial({
@@ -374,6 +363,7 @@ export class CarModel {
   }
 
   public updateVisuals(t: CarTelemetry, nightFactor: number, elapsedTime: number): void {
+    this.contactShadow.update(t);
     this.root.position.set(t.x, t.y, t.z);
     this.root.rotation.y = t.heading;
 
@@ -430,7 +420,7 @@ export class CarModel {
     this.beamLeft.visible = beamActive;
     this.beamRight.visible = beamActive;
     this.underglowMat.opacity =
-      this.lightsOn && t.vehicleId !== 'tank' ? 0.20 * nightFactor : 0;
+      this.lightsOn && this.contactShadow.visible ? 0.055 * nightFactor : 0;
 
     const flameAmt = t.isBoosting ? 0.78 + Math.sin(elapsedTime * 52) * 0.22 : t.backfireFlash;
     const showFlame = t.vehicleId !== 'tank' && flameAmt > 0.08;
