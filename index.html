@@ -15,6 +15,14 @@
         <h1 class="title-heading">TOKYO DRIFT <span>GT</span></h1>
         <p class="title-subtitle">実在3D地理データ連動 — 都市 × 山岳峠 × 湘南海岸を500km/hで滑走</p>
 
+        <label class="graphics-quality title-quality">
+          <span>画質</span>
+          <select data-graphics-quality>
+            <option value="performance">軽量</option>
+            <option value="high">高精細</option>
+            <option value="ultra">最高画質</option>
+          </select>
+        </label>
         <div class="title-stage-grid">
           <button class="title-stage-card active" type="button" data-stage="tokyo">
             <span class="tsc-num">1</span>
@@ -65,6 +73,9 @@
         <button id="btn-drive-police" class="btn-drive-police" type="button">
           <span class="btn-drive-jp">パトカー追跡モードで出撃</span>
           <span class="btn-drive-en">POLICE CHASE</span>
+        </button>
+        <button id="btn-title-records" class="btn-records" type="button" aria-haspopup="dialog" data-records-open>
+          自己ベスト <span lang="en">PERSONAL BESTS</span>
         </button>
       </div>
     </div>
@@ -175,6 +186,15 @@
           </button>
         </div>
         <div class="ctrl-row">
+        <label class="graphics-quality hud-quality">
+          <span>画質</span>
+          <select data-graphics-quality>
+            <option value="performance">軽量</option>
+            <option value="high">高精細</option>
+            <option value="ultra">最高画質</option>
+          </select>
+        </label>
+
           <button id="btn-driver" class="hud-pill" type="button" title="ドライバー視点 (V)">
             <span class="pill-key">V</span>
             <span class="pill-label">DRIVER</span>
@@ -207,6 +227,9 @@
           <button id="btn-police" class="hud-pill" type="button" title="パトカー追跡 (X)">
             <span class="pill-key">X</span>
             <span class="pill-label">POLICE</span>
+          </button>
+          <button id="btn-hud-records" class="hud-pill btn-records" type="button" aria-haspopup="dialog" data-records-open>
+            <span class="pill-label">自己ベスト</span>
           </button>
           <button id="btn-reset" class="hud-pill" type="button" title="位置リセット (R)">
             <span class="pill-key">R</span>
@@ -285,6 +308,24 @@
         </div>
       </div>
     </div>
+
+    <dialog id="records-dialog" class="records-dialog" aria-labelledby="records-title" aria-describedby="records-help">
+      <header class="records-header">
+        <div>
+          <p class="records-kicker" lang="en">DRIVER LOG</p>
+          <h2 id="records-title">自己ベスト</h2>
+        </div>
+        <button class="hud-pill records-close" type="button" data-records-close autofocus>閉じる</button>
+      </header>
+      <p id="records-help">フリーランの記録をこのブラウザに保存します。</p>
+      <label for="records-stage">ステージ</label>
+      <select id="records-stage"></select>
+      <table class="records-table">
+        <thead><tr><th scope="col">車種</th><th scope="col">最高速度</th><th scope="col">ベストドリフト</th></tr></thead>
+        <tbody id="records-table-body"></tbody>
+      </table>
+      <p class="records-footnote">ベストドリフトは1回で確定した最高スコアです。</p>
+    </dialog>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -31,6 +31,26 @@ Real-time 3D browser driving game built with Three.js, TypeScript, and Vite — 
 | `1`–`7` | Switch stage |
 | `T` / `P` / `L` / `M` / `R` | Weather / Paint / Lights / Audio / Reset |
 
+## Personal Bests / 自己ベスト
+
+Open 自己ベスト from the title screen or driving HUD to compare each road vehicle's top speed and best banked drift combo by stage. Records are saved in this browser during free roam; Police Chase runs do not count. The dialog pauses the game, and Escape returns you to the same view.
+
+## Graphics quality / 画質
+
+Use the **画質** selector on the title screen or in the HUD. **Performance (軽量)** lowers render resolution and shadow cost; **High (高精細)** is the desktop default, with SMAA edge smoothing; **Ultra (最高画質)** raises the render and shadow resolution with a GPU-size and pixel-budget cap. The setting applies immediately and is saved in the browser. The reworked asphalt and city facade materials are used in every mode.
+
+## City architecture
+
+Tokyo and Ginza share the same road layout and collisions as before, but the buildings now vary by district: brick station frontage, stepped offices, corner department stores, quieter low-rise blocks and planted courtyards. Shopfronts, overhangs, window arches, bollards and lane arrows use original, reusable geometry. Repeated pieces are instanced by material; this update does not use assets from the games that inspired it.
+
+## Ginza showcase: street surfaces, storefronts and rain
+
+Choose **銀座**, then use **T** to compare twilight, midnight rain and noon. The wet-reflection pass runs at the first Ginza intersection only when **最高画質** is selected during rain. It samples a mirrored camera through uneven road puddles, not a global mirror. Other modes keep the material and pavement details without paying the cost of the second pass.
+
+- Road cars have individual soft tire-contact masks; they fade out when the car leaves the ground.
+- Ginza shops have real recesses, glass, doors and display objects. Street markings, inspection covers and patches are visual only and do not change the road physics.
+- The original sidewalk planters were modeled in Blender. Regenerate the GLB with `blender -b -t 2 --python tools/build-ginza-street-furniture.py`.
+
 ## Local Development
 
 ```bash

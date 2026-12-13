@@ -72,8 +72,8 @@ const WEATHER_CONFIGS: Record<WeatherPreset, WeatherConfig> = {
     roadRoughness: 0.38,
     roadColor: new THREE.Color(0xb6c0d4),
     exposure: 1.08,
-    bloomStrength: 0.54,
-    bloomThreshold: 0.74,
+    bloomStrength: 0.42,
+    bloomThreshold: 0.84,
     nightIntensity: 1.0,
     rainVisible: false,
   },
@@ -95,8 +95,8 @@ const WEATHER_CONFIGS: Record<WeatherPreset, WeatherConfig> = {
     roadRoughness: 0.14,
     roadColor: new THREE.Color(0x8ea0ba),
     exposure: 1.08,
-    bloomStrength: 0.72,
-    bloomThreshold: 0.66,
+    bloomStrength: 0.55,
+    bloomThreshold: 0.78,
     nightIntensity: 1.28,
     rainVisible: true,
   },
@@ -141,6 +141,7 @@ export class WeatherSystem {
     uHorizon: { value: THREE.Color };
     uSunGlow: { value: THREE.Color };
     uSunDir: { value: THREE.Vector3 };
+    uCloudCover: { value: number };
   };
   private skyMesh: THREE.Mesh;
 
@@ -186,6 +187,7 @@ export class WeatherSystem {
       uHorizon: { value: new THREE.Color(0xffa75e) },
       uSunGlow: { value: new THREE.Color(0xffdf9a) },
       uSunDir: { value: new THREE.Vector3(-0.72, 0.28, 0.64).normalize() },
+      uCloudCover: { value: 0.4 },
     };
 
     const skyMat = new THREE.ShaderMaterial({
@@ -205,14 +207,30 @@ export class WeatherSystem {
         uniform vec3 uHorizon;
         uniform vec3 uSunGlow;
         uniform vec3 uSunDir;
+        uniform float uCloudCover;
         varying vec3 vWorldDir;
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453);
+        }
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 u = fract(p);
+          u = u*u*(3.0-2.0*u);
+          return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),u.x),
+                     mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0)),u.x),u.y);
+        }
         void main() {
           vec3 dir = normalize(vWorldDir);
           float h = clamp(dir.y, 0.0, 1.0);
           float horizonFactor = pow(1.0 - h, 2.6);
           vec3 col = mix(uZenith, uHorizon, horizonFactor);
           float sunAmt = max(dot(dir, normalize(uSunDir)), 0.0);
-          col += uSunGlow * pow(sunAmt, 14.0) * 0.55;
+          vec2 sky = dir.xz / (0.24 + max(0.0, dir.y)) * vec2(4.2, 10.0);
+          float n = noise(sky) * .61 + noise(sky*2.04) * .27 + noise(sky*4.08) * .12;
+          float cloud = smoothstep(.53 - .22*uCloudCover, .81, n) * smoothstep(.015, .19, dir.y);
+          vec3 cloudTint = mix(uZenith * .85, uHorizon * .88 + uSunGlow * .24, pow(sunAmt, 3.0));
+          col = mix(col, cloudTint, cloud * (.3 + .55*uCloudCover));
+          col += uSunGlow * pow(sunAmt, 14.0) * 0.48;
           col += uSunGlow * pow(sunAmt, 120.0) * 0.85;
           gl_FragColor = vec4(col, 1.0);
         }
@@ -294,6 +312,7 @@ export class WeatherSystem {
     this.skyUniforms.uHorizon.value.copy(cfg.horizon);
     this.skyUniforms.uSunGlow.value.copy(cfg.sunGlow);
     this.skyUniforms.uSunDir.value.copy(cfg.sunDir).normalize();
+    this.skyUniforms.uCloudCover.value = preset === 'rain' ? .95 : preset === 'noon' ? .32 : .5;
 
     this.sunLight.color.copy(cfg.sunColor);
     this.sunLight.intensity = cfg.sunIntensity;
@@ -324,6 +343,15 @@ export class WeatherSystem {
     }
 
     this.rainGroup.visible = cfg.rainVisible;
+  }
+
+  public setShadowQuality(size: number): void {
+    const shadow = this.sunLight.shadow;
+    if (shadow.mapSize.x === size) return;
+    shadow.map?.dispose();
+    shadow.map = null;
+    shadow.mapSize.set(size, size);
+    shadow.needsUpdate = true;
   }
 
   public update(dt: number, playerX: number, playerY: number, playerZ: number): void {

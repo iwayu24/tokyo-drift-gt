@@ -2,12 +2,15 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import './style.css';
 import { InputState, PAINT_PRESETS, StageId, VehicleId } from './types';
 import { STAGES } from './geo/GeoCoords';
 import { ProceduralTextures } from './textures/ProceduralTextures';
 import { GameTerrainWorld } from './world/GameTerrainWorld';
+import { GinzaFurniture } from './world/GinzaFurniture';
+import { shouldReflectWetStreet, WetStreetReflection } from './world/WetStreetReflection';
 import { WeatherSystem } from './world/WeatherSystem';
 import { TrafficManager } from './world/TrafficManager';
 import { PoliceManager } from './world/PoliceManager';
@@ -19,16 +22,23 @@ import { VEHICLE_ORDER, VEHICLE_SPECS } from './vehicle/ExtraVehicles';
 import { CameraController } from './camera/CameraController';
 import { SoundEngine } from './audio/SoundEngine';
 import { HudManager } from './ui/HudManager';
+import { PersonalBests } from './PersonalBests';
+import { RecordsDialog } from './ui/RecordsDialog';
+import { getGraphicsSettings, isGraphicsQuality, loadGraphicsQuality, saveGraphicsQuality } from './render/GraphicsQuality';
 
 function bootstrap(): void {
   const container = document.getElementById('app')!;
 
   // 1. WebGL Renderer
   const renderer = new THREE.WebGLRenderer({
-    antialias: true,
+    antialias: false, // The scene renders off-screen; SMAA runs after the final composite.
     powerPreference: 'high-performance',
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  let graphicsQuality = loadGraphicsQuality(matchMedia('(pointer: coarse)').matches ? 'performance' : 'high');
+  const graphicsSettings = () => getGraphicsSettings(
+    graphicsQuality, innerWidth, innerHeight, devicePixelRatio, renderer.capabilities.maxTextureSize,
+  );
+  renderer.setPixelRatio(graphicsSettings().pixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -57,13 +67,45 @@ function bootstrap(): void {
   composer.addPass(renderPass);
   composer.addPass(bloomPass);
   composer.addPass(outputPass);
+  const smaaPass = new SMAAPass(innerWidth, innerHeight);
+  composer.addPass(smaaPass);
 
   // 3. Shared Subsystems & Initial Detailed Game Stage (Tokyo)
   const textures = new ProceduralTextures(renderer);
   const weather = new WeatherSystem(scene, renderer, bloomPass, textures);
+  const qualityControls = document.querySelectorAll<HTMLSelectElement>('[data-graphics-quality]');
+  const resizeGraphics = () => {
+    const { pixelRatio, shadowSize, antialias } = graphicsSettings();
+    const w = innerWidth;
+    const h = innerHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    // Resize both targets with the same effective scale. Bloom sizes itself.
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(w, h);
+    composer.setPixelRatio(pixelRatio);
+    composer.setSize(w, h);
+    smaaPass.enabled = antialias;
+    weather.setShadowQuality(shadowSize);
+  };
+  qualityControls.forEach((control) => {
+    control.value = graphicsQuality;
+    control.addEventListener('change', () => {
+      if (!isGraphicsQuality(control.value)) return;
+      graphicsQuality = control.value;
+      saveGraphicsQuality(graphicsQuality);
+      qualityControls.forEach((other) => { other.value = graphicsQuality; });
+      resizeGraphics();
+    });
+  });
+  resizeGraphics();
+
 
   let currentStageId: StageId = 'tokyo';
   let world = new GameTerrainWorld(scene, textures, currentStageId);
+  const ginzaFurniture = new GinzaFurniture(scene);
+  let wetReflection: WetStreetReflection | null = null;
+  const reduceEffects = matchMedia('(prefers-reduced-motion: reduce)');
   const getElev = (x: number, z: number) => world.getMeshHeightAt(x, z);
 
   weather.bindWorldMaterials(
@@ -85,6 +127,10 @@ function bootstrap(): void {
   // 4. Player Vehicle, Physics & 120mm Weapons
   let paintIndex = 0;
   let currentVehicleId: VehicleId = 'ferrari';
+  const records = new PersonalBests();
+  let recordEligible = true;
+  const canSetRecords = () =>
+    isPlaying && recordEligible && currentVehicleId !== 'tank' && !police.isEnabled();
   const carModel = new CarModel(textures, PAINT_PRESETS[paintIndex].hex);
   scene.add(carModel.root);
 
@@ -121,7 +167,10 @@ function bootstrap(): void {
   const muzzleDir = new THREE.Vector3();
 
   const carPhysics = new CarPhysics({
-    onBankDrift: (pts) => hud.showBankedToast(pts),
+    onBankDrift: (pts) => {
+      hud.showBankedToast(pts);
+      if (canSetRecords()) records.bankDrift(currentStageId, currentVehicleId, pts);
+    },
     onCollision: (ev) => {
       effects.spawnSparks(ev.x, ev.y, ev.z, ev.intensity);
       camCtrl.addShake(Math.min(0.65, ev.intensity * 0.035));
@@ -206,10 +255,17 @@ function bootstrap(): void {
     if (nextId === currentStageId) return;
     const nextStage = STAGES[nextId];
     currentStageId = nextId;
+    recordEligible = true;
     hud.setActiveStage(nextId);
 
     world.dispose();
     world = new GameTerrainWorld(scene, textures, nextId);
+    ginzaFurniture.setActive(nextId === 'ginza');
+    if (nextId !== 'ginza') {
+      wetReflection?.dispose();
+      wetReflection = null;
+    }
+
 
     weather.applyPreset(nextStage.defaultWeather);
     weather.bindWorldMaterials(
@@ -265,6 +321,7 @@ function bootstrap(): void {
 
   const togglePoliceMode = () => {
     const next = !police.isEnabled();
+    if (!next) recordEligible = false;
     police.setEnabled(next, carPhysics.x, carPhysics.z, carPhysics.heading);
     hud.setPoliceEnabled(next);
     if (next) {
@@ -287,6 +344,7 @@ function bootstrap(): void {
   };
 
   const exitChaseToFreeRoam = () => {
+    recordEligible = true;
     hud.hideChaseModal();
     police.setEnabled(false);
     hud.setPoliceEnabled(false);
@@ -317,6 +375,7 @@ function bootstrap(): void {
   };
 
   const selectVehicle = (id: VehicleId) => {
+    if (isPlaying && id !== currentVehicleId) recordEligible = false;
     currentVehicleId = id;
     carModel.setVehicle(id);
     carPhysics.setVehicle(id);
@@ -344,6 +403,7 @@ function bootstrap(): void {
   };
 
   const resetCar = () => {
+    recordEligible = true;
     if (police.isEnabled() && police.getState().status === 'busted') {
       retryChase();
       return;
@@ -386,6 +446,48 @@ function bootstrap(): void {
     fireCannon: false,
   };
   let clickFireQueued = false;
+  const clearHeldInput = () => {
+    for (const key of Object.keys(input) as Array<keyof InputState>) input[key] = false;
+    clickFireQueued = false;
+  };
+  const recordsStage = document.querySelector<HTMLSelectElement>('#records-stage')!;
+  const recordsBody = document.querySelector<HTMLTableSectionElement>('#records-table-body')!;
+  const recordVehicles = VEHICLE_ORDER.filter((id) => id !== 'tank');
+  const formatNumber = new Intl.NumberFormat('ja-JP');
+  for (const stage of Object.values(STAGES)) {
+    recordsStage.add(new Option(stage.label, stage.id));
+  }
+  const renderRecords = () => {
+    const stage = recordsStage.value as StageId;
+    recordsBody.replaceChildren(...recordVehicles.map((vehicle) => {
+      const best = records.get(stage, vehicle);
+      const row = document.createElement('tr');
+      const label = document.createElement('th');
+      label.scope = 'row';
+      label.textContent = VEHICLE_SPECS[vehicle].label;
+      row.append(label);
+      row.insertCell().textContent = best.topSpeedKmh > 0 ? `${formatNumber.format(best.topSpeedKmh)} km/h` : '—';
+      row.insertCell().textContent = best.bestDriftCombo > 0 ? `${formatNumber.format(best.bestDriftCombo)} pt` : '—';
+      return row;
+    }));
+  };
+  const recordsDialog = new RecordsDialog(document.querySelector<HTMLDialogElement>('#records-dialog')!, () => {
+    clearHeldInput();
+    records.flush();
+    recordsStage.value = currentStageId;
+    renderRecords();
+  });
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-records-open]')) {
+    button.addEventListener('click', () => recordsDialog.open(button));
+  }
+  recordsStage.addEventListener('change', renderRecords);
+  window.addEventListener('blur', clearHeldInput);
+  window.addEventListener('pagehide', () => records.flush());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) records.flush();
+  });
+  qualityControls.forEach((control) => control.addEventListener('focus', clearHeldInput));
+
   renderer.domElement.addEventListener('pointerdown', (ev) => {
     if (ev.button === 0 && isPlaying && currentVehicleId === 'tank') {
       sound.initOnGesture();
@@ -393,7 +495,12 @@ function bootstrap(): void {
     }
   });
 
+  const isRecordsButtonActivation = (e: KeyboardEvent) =>
+    (e.code === 'Enter' || e.code === 'Space') &&
+    e.target instanceof Element && Boolean(e.target.closest('[data-records-open]'));
   window.addEventListener('keydown', (e) => {
+    if (recordsDialog.isOpen || isRecordsButtonActivation(e)) return;
+    if (e.target instanceof HTMLSelectElement) return;
     if (
       e.code === 'Space' ||
       e.code === 'ArrowUp' ||
@@ -504,6 +611,8 @@ function bootstrap(): void {
   });
 
   window.addEventListener('keyup', (e) => {
+    if (recordsDialog.isOpen || isRecordsButtonActivation(e)) return;
+    if (e.target instanceof HTMLSelectElement) return;
     if (
       e.code === 'Space' ||
       e.code === 'ArrowUp' ||
@@ -572,15 +681,7 @@ function bootstrap(): void {
   bindTouch('touch-boost', 'boost');
   bindTouch('touch-fire', 'fireCannon');
 
-  window.addEventListener('resize', () => {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
-    composer.setSize(w, h);
-    bloomPass.setSize(w, h);
-  });
+  window.addEventListener('resize', resizeGraphics);
 
   // 6. Fixed-Timestep Simulation & Render Loop
   let lastTime = performance.now();
@@ -606,6 +707,10 @@ function bootstrap(): void {
     requestAnimationFrame(tick);
     const frameDt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
+    if (recordsDialog.isOpen) {
+      if (isPlaying) sound.update(latestTelemetry, false, police.getState());
+      return;
+    }
 
     if (hitStopTimer > 0) {
       hitStopTimer = Math.max(0, hitStopTimer - frameDt);
@@ -636,6 +741,12 @@ function bootstrap(): void {
           policeBoxes,
           world.boostPads
         );
+        // A vehicle or mode change can preserve momentum and a pending combo.
+        // Re-arm only after stopping, so the new record cannot inherit either.
+        if (!recordEligible && latestTelemetry.speedKmh < 1 && latestTelemetry.driftScore === 0) {
+          recordEligible = true;
+        }
+        if (canSetRecords()) records.recordSpeed(currentStageId, currentVehicleId, latestTelemetry.speedKmh);
         accumulator -= fixedDt;
       }
     } else {
@@ -651,6 +762,15 @@ function bootstrap(): void {
 
     weapons.update(simDt, getElev, world.colliders, trafficBoxes, policeBoxes);
     weather.update(simDt, latestTelemetry.x, latestTelemetry.y, latestTelemetry.z);
+    const reflectWet = shouldReflectWetStreet(
+      currentStageId, weather.currentPreset, graphicsQuality, latestTelemetry.x, latestTelemetry.z,
+    );
+    if (reflectWet && !wetReflection) {
+      wetReflection = new WetStreetReflection();
+      scene.add(wetReflection.mesh);
+    }
+    wetReflection?.update(reflectWet, reduceEffects.matches ? 0 : elapsed);
+
     world.update(elapsed, weather.nightFactor, weather.getWaterUniforms());
     carModel.updateVisuals(latestTelemetry, weather.nightFactor, elapsed);
     effects.update(simDt, latestTelemetry);

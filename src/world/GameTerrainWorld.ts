@@ -1,7 +1,10 @@
 import * as THREE from 'three';
+import { createLampPoolMaterial } from '../render/GroundLighting';
 import { BoostPad, BuildingBox, JumpRamp, RealRoadSegment, StageId } from '../types';
 import { ProceduralTextures } from '../textures/ProceduralTextures';
 import { WaterSurface, WaterWeatherUniforms } from './WaterSurface';
+import { CityArchitecture } from './CityArchitecture';
+import { buildStreetDetails } from './StreetDetails';
 import { buildExtraStage, ExtraStageContext, SplineSample } from './ExtraStages';
 
 interface SailboatEntry {
@@ -30,7 +33,6 @@ export class GameTerrainWorld {
   private nightEmissiveMats: THREE.MeshStandardMaterial[] = [];
   private waterSurface: WaterSurface | null = null;
   private sailboats: SailboatEntry[] = [];
-  private beaconMat: THREE.MeshBasicMaterial | null = null;
   private trafficLightsUpdater: ((elapsed: number) => void) | null = null;
   private extraUpdaters: Array<(elapsed: number, nightFactor: number) => void> = [];
 
@@ -194,10 +196,6 @@ export class GameTerrainWorld {
     for (let i = 0; i < this.extraUpdaters.length; i++) {
       this.extraUpdaters[i](elapsedTime, nightFactor);
     }
-    if (this.beaconMat) {
-      const blink = Math.sin(elapsedTime * 3.2) > 0.15 ? 1 : 0.15;
-      this.beaconMat.color.setRGB(blink * Math.max(0.3, nightFactor), 0.05, 0.08);
-    }
     for (const b of this.sailboats) {
       b.group.position.y = b.baseY + Math.sin(elapsedTime * 1.4 + b.phase) * 0.18;
       b.group.rotation.z = Math.sin(elapsedTime * 1.1 + b.phase) * 0.045;
@@ -304,7 +302,7 @@ export class GameTerrainWorld {
       map: roadTex.map,
       roughnessMap: roadTex.roughnessMap,
       bumpMap: roadTex.bumpMap,
-      bumpScale: 0.04,
+      bumpScale: 0.018,
       roughness: 0.42,
       metalness: 0.14,
       envMapIntensity: 1.35,
@@ -368,6 +366,7 @@ export class GameTerrainWorld {
       }
     }
     this.root.add(crossInst);
+    this.extraUpdaters.push(buildStreetDetails({ root: this.root, geometries: this.geometries, materials: this.materials }, centers, roadWidth, asphaltMat, isGinza));
 
     // Central Drift Plaza & Monument
     const plazaGeo = new THREE.RingGeometry(roundaboutRadius + 0.5, 34, 48);
@@ -432,14 +431,15 @@ export class GameTerrainWorld {
       return m;
     });
 
-    const roofMat = new THREE.MeshStandardMaterial({ color: 0x1a1e28, roughness: 0.85 });
-    const acMat = new THREE.MeshStandardMaterial({ color: 0x454d5e, roughness: 0.7 });
-    this.materials.push(roofMat, acMat);
+    const architecture = new CityArchitecture({
+      root: this.root, geometries: this.geometries, materials: this.materials,
+      emissives: this.nightEmissiveMats,
+    }, buildingMats, neonMats, isGinza);
+    architecture.carriageway(centers, roadWidth);
 
     const lampPositions: { x: number; z: number; rotY: number }[] = [];
     const treePositions: THREE.Vector3[] = [];
     const vendingPositions: { x: number; z: number; rotY: number }[] = [];
-    const beaconPositions: THREE.Vector3[] = [];
 
     let seed = isGinza ? 73219 : 42197;
     const rand = () => {
@@ -473,8 +473,8 @@ export class GameTerrainWorld {
 
         this.colliders.push({ minX, maxX, minZ, maxZ, height: 12 });
 
-        lampPositions.push({ x: minX + 1.6, z: minZ + 14, rotY: Math.PI / 2 });
-        lampPositions.push({ x: maxX - 1.6, z: maxZ - 14, rotY: -Math.PI / 2 });
+        lampPositions.push({ x: minX + 1.6, z: minZ + 14, rotY: -Math.PI / 2 });
+        lampPositions.push({ x: maxX - 1.6, z: maxZ - 14, rotY: Math.PI / 2 });
         lampPositions.push({ x: minX + 14, z: maxZ - 1.6, rotY: 0 });
         lampPositions.push({ x: maxX - 14, z: minZ + 1.6, rotY: Math.PI });
         lampPositions.push({ x: cx, z: minZ + 1.6, rotY: Math.PI });
@@ -488,60 +488,10 @@ export class GameTerrainWorld {
           vendingPositions.push({ x: cx - 10, z: minZ + 2.4, rotY: Math.PI });
         }
 
-        const distCenter = Math.hypot(cx, cz);
-        const downtownFactor = Math.max(0, 1 - distCenter / 460);
-        const subW = (bw - 12) * 0.5;
-        const subD = (bd - 12) * 0.5;
-        const offsets = [
-          [-subW * 0.5 - 1.5, -subD * 0.5 - 1.5],
-          [subW * 0.5 + 1.5, -subD * 0.5 - 1.5],
-          [-subW * 0.5 - 1.5, subD * 0.5 + 1.5],
-          [subW * 0.5 + 1.5, subD * 0.5 + 1.5],
-        ];
-
-        for (const [ox, oz] of offsets) {
-          const w = subW * (0.76 + rand() * 0.16);
-          const d = subD * (0.76 + rand() * 0.16);
-          const height = 24 + rand() * 44 + downtownFactor * (36 + rand() * 64);
-
-          const bGeo = new THREE.BoxGeometry(w, height, d);
-          this.geometries.push(bGeo);
-          const bMesh = new THREE.Mesh(bGeo, buildingMats[Math.floor(rand() * buildingMats.length)]);
-          bMesh.position.set(cx + ox, 0.34 + height * 0.5, cz + oz);
-          bMesh.castShadow = true;
-          bMesh.receiveShadow = true;
-          this.root.add(bMesh);
-
-          const capGeo = new THREE.BoxGeometry(w + 0.4, 0.6, d + 0.4);
-          this.geometries.push(capGeo);
-          const cap = new THREE.Mesh(capGeo, roofMat);
-          cap.position.set(cx + ox, 0.34 + height + 0.3, cz + oz);
-          this.root.add(cap);
-
-          if (height > 68) {
-            const crownH = 4 + rand() * 7;
-            const cGeo = new THREE.BoxGeometry(w * 0.55, crownH, d * 0.55);
-            this.geometries.push(cGeo);
-            const crown = new THREE.Mesh(cGeo, acMat);
-            crown.position.set(cx + ox, 0.34 + height + crownH * 0.5, cz + oz);
-            this.root.add(crown);
-            beaconPositions.push(new THREE.Vector3(cx + ox, 0.34 + height + crownH + 0.6, cz + oz));
-          }
-
-          if (rand() < 0.78) {
-            const signMat = neonMats[Math.floor(rand() * neonMats.length)];
-            const signW = Math.min(w * 0.72, 14);
-            const signGeo = new THREE.PlaneGeometry(signW, signW * 0.375);
-            this.geometries.push(signGeo);
-            const signMesh = new THREE.Mesh(signGeo, signMat);
-            const faceOutZ = oz < 0 ? -d * 0.5 - 0.16 : d * 0.5 + 0.16;
-            signMesh.position.set(cx + ox, 8 + rand() * 8, cz + oz + faceOutZ);
-            if (oz < 0) signMesh.rotation.y = Math.PI;
-            this.root.add(signMesh);
-          }
-        }
+        architecture.block(minX, maxX, minZ, maxZ);
       }
     }
+    architecture.flush();
 
     this.buildCityPerimeterAndSkyline(cityHalfExtent, buildingMats);
     this.buildCityGantrySigns();
@@ -550,19 +500,6 @@ export class GameTerrainWorld {
     this.buildCityVending(vendingPositions);
     this.buildCityTrafficLights(centers);
 
-    const bGeo = new THREE.SphereGeometry(0.42, 8, 8);
-    this.beaconMat = new THREE.MeshBasicMaterial({ color: 0xff2233 });
-    this.geometries.push(bGeo);
-    this.materials.push(this.beaconMat);
-    const bInst = new THREE.InstancedMesh(bGeo, this.beaconMat, beaconPositions.length);
-    beaconPositions.forEach((p, idx) => {
-      dummy.position.copy(p);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.setScalar(1);
-      dummy.updateMatrix();
-      bInst.setMatrixAt(idx, dummy.matrix);
-    });
-    this.root.add(bInst);
   }
 
   private buildCentralMonument(radius: number): void {
@@ -716,12 +653,10 @@ export class GameTerrainWorld {
       emissive: new THREE.Color(0xffc878),
       emissiveIntensity: 1.9,
     });
-    const poolMat = new THREE.MeshBasicMaterial({
-      map: this.textures.glowSprite,
-      transparent: true,
-      opacity: 0.28,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
+    const poolMat = createLampPoolMaterial();
+    this.extraUpdaters.push((_elapsed, night) => {
+      // No sunlit disks at noon; increase the spill on wet, dark roads.
+      poolMat.opacity = .16 * THREE.MathUtils.smoothstep(night, .15, 1.28);
     });
     this.materials.push(poleMat, bulbMat, poolMat);
     this.nightEmissiveMats.push(bulbMat);
@@ -729,7 +664,7 @@ export class GameTerrainWorld {
     const poleGeo = new THREE.CylinderGeometry(0.11, 0.16, 7.6, 6);
     const armGeo = new THREE.BoxGeometry(0.14, 0.14, 2.2);
     const bulbGeo = new THREE.BoxGeometry(0.45, 0.14, 0.9);
-    const poolGeo = new THREE.PlaneGeometry(12, 12);
+    const poolGeo = new THREE.PlaneGeometry(15, 12);
     poolGeo.rotateX(-Math.PI / 2);
     this.geometries.push(poleGeo, armGeo, bulbGeo, poolGeo);
 
@@ -752,8 +687,7 @@ export class GameTerrainWorld {
       d.position.set(p.x + fx * 1.9, 7.36, p.z + fz * 1.9);
       d.updateMatrix();
       bulbs.setMatrixAt(idx, d.matrix);
-      d.position.set(p.x + fx * 2.5, 0.04, p.z + fz * 2.5);
-      d.rotation.set(0, 0, 0);
+      d.position.set(p.x + fx * 4.1, 0.04, p.z + fz * 4.1);
       d.updateMatrix();
       pools.setMatrixAt(idx, d.matrix);
     });
@@ -1235,7 +1169,7 @@ export class GameTerrainWorld {
       map: this.textures.road.map,
       roughnessMap: this.textures.road.roughnessMap,
       bumpMap: this.textures.road.bumpMap,
-      bumpScale: 0.04,
+      bumpScale: 0.018,
       roughness: 0.52,
       metalness: 0.12,
       side: THREE.DoubleSide,
