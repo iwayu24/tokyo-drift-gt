@@ -14,7 +14,7 @@ export const scenery = {
 } as const;
 export type ScenicStage = keyof typeof scenery;
 type Part = typeof scenery[ScenicStage][number];
-export type StageAssetPose = { part: string; x: number; y: number; z: number; yaw: number };
+export type StageAssetPose = { part: string; x: number; y: number; z: number; yaw: number; pitch?: number; scaleZ?: number };
 type Pose = StageAssetPose & { part: Part };
 
 export function inspectableScenicPlacements(
@@ -101,11 +101,12 @@ export class StageAssetKit {
           mesh.name = 'Roadside / ' + part;
           mesh.receiveShadow = true;
           loadedParts.add(part);
-          mesh.castShadow = part === 'stunt_marshal' || part === 'coast_board_rack';
+          mesh.castShadow = part === 'stunt_marshal' || part === 'coast_board_rack' || part === 'hakone_portal';
           local.multiplyMatrices(inv, obj.matrixWorld);
-          locations.forEach(({ x, y, z, yaw }, i) => {
+          locations.forEach(({ x, y, z, yaw, pitch = 0, scaleZ = 1 }, i) => {
             pivot.position.set(x, y, z);
-            pivot.rotation.set(0, yaw, 0);
+            pivot.rotation.set(pitch, yaw, 0, 'YXZ');
+            pivot.scale.set(1, 1, scaleZ);
             pivot.updateMatrix();
             baked.multiplyMatrices(pivot.matrix, local);
             mesh.setMatrixAt(i, baked);

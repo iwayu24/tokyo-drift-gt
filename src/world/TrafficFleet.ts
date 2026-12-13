@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { wheelInstance, type WheelMotion } from './TrafficWheels';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
@@ -11,6 +12,7 @@ export const trafficBodies = {
 } as const;
 export type Body = keyof typeof trafficBodies;
 export interface TrafficVisual {
+  wheelMotion: WheelMotion;
   rollGroup: THREE.Group;
   paint: THREE.Color;
   model: Body;
@@ -24,6 +26,7 @@ interface Part {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
   mesh?: THREE.InstancedMesh;
+  hubs?: THREE.Matrix4[];
 }
 
 const brake = new THREE.Color(0xff283c);
@@ -58,6 +61,7 @@ export class TrafficFleet {
   private readonly distant = silhouettes();
   private readonly detailed: Part[] = [];
   private capacity = 0;
+  private readonly wheelMatrix = new THREE.Matrix4();
 
   constructor(private readonly scene: THREE.Scene) {
     const draco = new DRACOLoader().setDecoderPath('/draco/').setWorkerLimit(1);
@@ -68,6 +72,19 @@ export class TrafficFleet {
       scene.traverse((obj) => {
         if (!(obj instanceof THREE.Mesh)) return;
         const [model, kind] = obj.name.split('_');
+        if (kind === 'wheelrubber' || kind === 'wheelalloy') {
+          // Share each corner's geometry and material, drawing all tires in one batch
+          // per body type and all rims in a second one. Preserve individual hub offsets.
+          let batch = parts.find(p => p.model === model && p.kind === kind);
+          if (!batch) {
+            batch = { model: model as Body, kind, geometry: obj.geometry, material: obj.material, hubs: [] };
+            parts.push(batch);
+          }
+          obj.updateMatrix();
+          batch.hubs!.push(obj.matrix.clone());
+          return;
+        }
+        if (kind === 'windows') obj.material.depthWrite = false;
         if (kind === 'brake') obj.material.dispose();
         parts.push({ model: model as Body, kind, geometry: obj.geometry, material: kind === 'brake' ? led : obj.material });
       });
@@ -86,7 +103,7 @@ export class TrafficFleet {
         this.scene.remove(part.mesh);
         part.mesh.dispose();
       }
-      const mesh = new THREE.InstancedMesh(part.geometry, part.material, this.capacity);
+      const mesh = new THREE.InstancedMesh(part.geometry, part.material, this.capacity * (part.hubs?.length ?? 1));
       mesh.name = 'Traffic ' + part.model + ' ' + part.kind;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.count = 0;
@@ -103,6 +120,12 @@ export class TrafficFleet {
     for (const part of parts) {
       if (part.model !== car.model || (part.kind === 'taxi' && !car.taxi)) continue;
       const mesh = part.mesh!;
+      if (part.hubs) {
+        for (const hub of part.hubs) {
+          mesh.setMatrixAt(mesh.count++, wheelInstance(this.wheelMatrix, car.rollGroup.matrixWorld, hub, car.wheelMotion));
+        }
+        continue;
+      }
       const slot = mesh.count++;
       mesh.setMatrixAt(slot, car.rollGroup.matrixWorld);
       if (part.kind === 'paint') mesh.setColorAt(slot, car.paint);

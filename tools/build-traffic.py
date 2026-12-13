@@ -26,6 +26,8 @@ def material(name, rgb, rough, metal=0, glow=0):
 materials = {
     'paint': material('Pearl', (1,1,1), .235, .36),
     'glass': material('Solar glazing', (.028,.065,.095), .12, .42),
+    'windows': material('Cabin glazing', (.042,.091,.141), .19, .16),
+    'seats': material('Woven upholstery', (.24,.174,.115), .83),
     'rubber': material('Black elastomer', (.013,.015,.020), .62),
     'alloy': material('Machined alloy', (.42,.46,.51), .25, .74),
     'light': material('Projector', (.85,.95,1), .16, .1, 1.25),
@@ -33,6 +35,10 @@ materials = {
     'taxi': material('Cab marker', (1,.59,.065), .25, .1, .65),
     'plate': material('Plate enamel', (.76,.79,.71), .37),
 }
+windows = materials['windows']
+windows.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .39
+windows.surface_render_method = 'BLENDED'
+windows.use_backface_culling = True
 # Source coordinates are (lateral, forward, height). The runtime uses Y up, Z forward.
 def mesh(kind, points, faces):
     vertices, polygons = pieces.setdefault(kind, ([], []))
@@ -65,6 +71,42 @@ def rail(kind, a, b, radius):
     normal=direction.orthogonal().normalized()*radius
     cross=direction.cross(normal)
     loft(kind, [[p+normal*cos(i*pi/2)+cross*sin(i*pi/2) for i in range(4)] for p in (a,b)])
+
+def cabin(name, belt, roof, low, high, front, front_top):
+    # A small passenger compartment above the body shell. Separate head restraints,
+    # reclining contoured seat backs and bolsters remain visible through the windows.
+    rows = {
+        'sedan': (.17, -.66), 'van': (.61,-.41,-1.31), 'wagon': (.21,-.72),
+        'hatch': (.13,-.82), 'bus': (2.32,1.39,.56,-.32,-1.15,-1.98,-2.70),
+        'delivery': (1.07,),
+    }[name]
+    rise = min(.74, roof - belt - .15)
+    box('rubber',0,(rows[-1]+rows[0])*.5,belt+.012,low*1.7,rows[0]-rows[-1]+.61,.044,.05)
+    dash_z = front-.19-(front-front_top)*.21
+    box('rubber',0,dash_z,belt+.062,low*1.60,.29,.115,.065)
+    for z in rows:
+        for side in (-1,1):
+            if name=='bus' and side==1 and 0<z<.82: continue  # door
+            x=side*high*.54
+            width=min(.46,high*.67)
+            loft('seats',[
+                outline_at(x,z,width*.47,.092,belt+.022),
+                outline_at(x,z-.058,width*.50,.084,belt+rise*.55),
+                outline_at(x,z-.082,width*.40,.064,belt+rise*.68)])
+            box('seats',x,z-.098,belt+rise*.865,width*.61,.131,rise*.24,.033)
+            for sign in (-1,1):
+                rail('alloy',(x+sign*.063,z-.08,belt+rise*.65),(x+sign*.063,z-.10,belt+rise*.78),.008)
+                rail('rubber',(x+sign*width*.36,z+.078,belt+.033),
+                     (x+sign*width*.34,z-.015,belt+rise*.593),.014)
+    if name=='bus':
+        for side in (-1,1):
+            rail('alloy',(side*.48,-2.77,2.12),(side*.48,2.34,2.12),.024)
+            for z in (-2,-.33,1.38):
+                rail('alloy',(side*.48,z,belt),(side*.48,z,2.12),.022)
+
+def outline_at(x,z,w,d,h):
+    return [(x+u,z+v,h) for u,v in [(-w*.8,-d),(w*.8,-d),(w,-d*.5),(w,d*.5),
+                                      (w*.8,d),(-w*.8,d),(-w,d*.5),(-w,-d*.5)]]
 
 def wheel(side, axle, width, radius):
     # Turned sidewall, recessed barrel and brushed split-spoke face.
@@ -116,13 +158,13 @@ for name,(w,L,axle,r,belt,roof,cab) in profiles.items():
     def outline(x,back,nose,h,corner):
         return [(u,v,h) for u,v in [(-x+corner,back),(x-corner,back),(x,back+corner),
                                   (x,nose-corner),(x-corner,nose),(-x+corner,nose),(-x,nose-corner),(-x,back+corner)]]
-    loft('glass',[outline(low,rear,front,belt-.065,.115),outline(high,back_top,front_top,roof-.069,.12)])
+    cabin(name,belt,roof,low,high,front,front_top)
+    loft('windows',[outline(low,rear,front,belt-.065,.115),outline(high,back_top,front_top,roof-.069,.12)])
     loft('paint',[outline(high+.012,back_top-.012,front_top+.012,roof-.075,.125),
                   outline(high-.034,back_top+.026,front_top-.041,roof-.018,.15),
                   outline(high-.19,back_top+.125,front_top-.14,roof,.10)])
     for s in [-1,1]:
         for a in [-axle,axle]:
-            wheel(s,a,w,r)
             for j in range(10):
                 def arch(i):
                     return (s*w*.981, a-(r+.053)*cos(i*pi/10),r+(r+.053)*sin(i*pi/10))
@@ -240,6 +282,14 @@ for name,(w,L,axle,r,belt,roof,cab) in profiles.items():
         box('taxi',0,-.12,roof+.083,.46,.24,.181,.062)
         for s in [-1,1]:
             box('taxi',s*.899,0,.686,.02,1.71,.033)
+    # Build a single +X-facing tire and alloy rim around a shared hub. All four
+    # transforms reference these two meshes, preserving editable local wheel pivots.
+    body_pieces=pieces
+    pieces={}
+    wheel(1,0,.087,r)
+    for kind,(verts,faces) in pieces.items():
+        body_pieces['wheel'+kind]=([(x,y,z-r+.65) for x,y,z in verts],faces)
+    pieces=body_pieces
     for part,(verts,faces) in pieces.items():
         key=name+'_'+part
         data=bpy.data.meshes.new(key)
@@ -248,9 +298,16 @@ for name,(w,L,axle,r,belt,roof,cab) in profiles.items():
         bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
         bm.to_mesh(data); bm.free()
         data.update()
-        obj=bpy.data.objects.new(key,data)
-        bpy.context.collection.objects.link(obj)
-        data.materials.append(materials[part])
+        data.materials.append(materials[part.removeprefix('wheel')])
+        if part.startswith('wheel'):
+            for corner,side,forward in [('FL',1,1),('FR',-1,1),('RL',1,-1),('RR',-1,-1)]:
+                obj=bpy.data.objects.new(key+'_'+corner,data)
+                obj.location=(side*(w-.087),-forward*axle,r-.65)
+                obj.rotation_euler.z=pi if side<0 else 0
+                bpy.context.collection.objects.link(obj)
+        else:
+            obj=bpy.data.objects.new(key,data)
+            bpy.context.collection.objects.link(obj)
 
 target = Path('traffic-raw.glb').resolve()
 bpy.ops.export_scene.gltf(filepath=str(target),export_format='GLB',export_yup=True,

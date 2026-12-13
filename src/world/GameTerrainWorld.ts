@@ -1,3 +1,4 @@
+import { ginzaRepairPoses } from './GinzaRepairs';
 import * as THREE from 'three';
 import { createLampPoolMaterial } from '../render/GroundLighting';
 import { BoostPad, BuildingBox, JumpRamp, RealRoadSegment, StageId } from '../types';
@@ -11,6 +12,7 @@ import { addCityDetails } from './CityDetailKit';
 import { portPlacements } from './PortKit';
 import { HarborKit, harborPlacements } from './HarborKit';
 import { ScenicKit, StageAssetKit, inspectableScenicPlacements, type ScenicStage, type StageAssetPose } from './ScenicKit';
+import { lakesidePlacements, railPlacements, suspensionPlacements } from './Lakeside';
 import { alpinePlacements } from './AlpinePlacements';
 import { shonanMarinaPlacements } from './ShonanMarina';
 import { mountainPlacements } from './MountainPlacements';
@@ -42,6 +44,7 @@ export class GameTerrainWorld {
   private shonanKit?: StageAssetKit;
   private harborKit?: HarborKit;
   private mountainKit?: StageAssetKit;
+  private ginzaRepairs?: StageAssetKit;
   private detailedTrees?: StageAssetKit;
   private detailedSignals?: StageAssetKit;
   private alpineKit?: StageAssetKit;
@@ -236,6 +239,7 @@ export class GameTerrainWorld {
     this.shonanKit?.dispose();
     this.harborKit?.dispose();
     this.mountainKit?.dispose();
+    this.ginzaRepairs?.dispose();
     this.detailedTrees?.dispose();
     this.detailedSignals?.dispose();
     this.alpineKit?.dispose();
@@ -405,6 +409,11 @@ export class GameTerrainWorld {
     }
     this.root.add(crossInst);
     this.extraUpdaters.push(buildStreetDetails({ root: this.root, geometries: this.geometries, materials: this.materials }, centers, roadWidth, asphaltMat, isGinza));
+
+    if (isGinza) {
+      this.ginzaRepairs = new StageAssetKit(this.root, 'ginza-repairs.glb', 'Blender / Ginza asphalt repairs');
+      void this.ginzaRepairs.populate(ginzaRepairPoses(centers));
+    }
 
     // Central Drift Plaza & Monument
     const plazaGeo = new THREE.RingGeometry(roundaboutRadius + 0.5, 34, 48);
@@ -921,8 +930,16 @@ export class GameTerrainWorld {
       const mountain = mountainPlacements(stage, samples, width, start, ground);
       void this.mountainKit.populate(mountain);
       this.alpineKit = new StageAssetKit(this.root, 'alpine-kit.glb', 'Blender / Alpine terrain and shrine');
-      void this.alpineKit.populate(alpinePlacements(stage, samples, width, start, ground, [...legacyPoses, ...mountain]));
+      const shore = lakesidePlacements(stage, samples, ground);
+      void this.alpineKit.populate(alpinePlacements(stage, samples, width, start, ground, [...legacyPoses, ...mountain, ...shore]));
+      this.addLakeKit(shore);
     }
+  }
+
+  private addLakeKit(poses: StageAssetPose[], fallback?: THREE.Object3D): void {
+    const kit = new StageAssetKit(this.root, 'lakeside-kit.glb', 'Blender / Lakeside and bridge');
+    this.stageDisposals.push(() => kit.dispose());
+    void kit.populate(poses).then(ok => { if (ok && fallback) fallback.visible = false; });
   }
 
   private buildHakoneStage(): void {
@@ -1402,6 +1419,7 @@ export class GameTerrainWorld {
         caps.setMatrixAt(idx, d.matrix);
       });
       this.root.add(posts, caps);
+      if (this.stageId === 'hakone') this.addLakeKit(railPlacements(samples), posts);
     }
   }
 
@@ -1421,6 +1439,9 @@ export class GameTerrainWorld {
       this.root.add(pier);
     }
 
+    // The lightweight portal stays visible if the detailed model is unavailable.
+    const fallback = new THREE.Group();
+    this.root.add(fallback);
     // Two towering red suspension pylons
     const pylonIndices = [Math.floor(bridgeSamples.length * 0.25), Math.floor(bridgeSamples.length * 0.75)];
     const colGeo = new THREE.BoxGeometry(1.4, 38, 1.4);
@@ -1440,8 +1461,9 @@ export class GameTerrainWorld {
       const topBar = new THREE.Mesh(barGeo, pylonMat);
       topBar.position.set(s.x, s.y + 34, s.z);
       topBar.rotation.y = Math.atan2(s.tx, s.tz);
-      this.root.add(cL, cR, topBar);
+      fallback.add(cL, cR, topBar);
     }
+    this.addLakeKit(suspensionPlacements(bridgeSamples), fallback);
   }
 
   private buildHakoneForestAndArches(roadSamples: SplineSample[]): void {
@@ -1458,6 +1480,7 @@ export class GameTerrainWorld {
       const z = (rand() - 0.5) * 1980;
       const y = this.getMeshHeightAt(x, z);
       if (y < 4.5) continue;
+      if (x > -281 && x < -247 && z > 402 && z < 425) continue; // lakeside lay-by
 
       let minD2 = Infinity;
       for (let i = 0; i < roadSamples.length; i += 2) {

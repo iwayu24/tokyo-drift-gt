@@ -21,6 +21,7 @@ func _initialize() -> void:
 			continue
 		var document := GLTFDocument.new()
 		var state := GLTFState.new()
+		state.handle_binary_image = GLTFState.HANDLE_BINARY_EMBED_AS_UNCOMPRESSED
 		var err := document.append_from_file(args[0].path_join(filename), state)
 		var asset: Node = document.generate_scene(state) if err == OK else null
 		var count := count_meshes(asset)

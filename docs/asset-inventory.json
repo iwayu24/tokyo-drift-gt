@@ -174,7 +174,7 @@
             "stunt"
           ],
           "state": "placed",
-          "note": "ステージにより交通の発生有無、距離によるLODが異なる。"
+          "note": "ステージにより交通の発生有無、距離によるLODが異なる。 近距離LODは独立回転ホイールと車内シート付き。"
         },
         {
           "root": "sedan_taxi",
@@ -189,7 +189,7 @@
             "stunt"
           ],
           "state": "placed",
-          "note": "ステージにより交通の発生有無、距離によるLODが異なる。"
+          "note": "ステージにより交通の発生有無、距離によるLODが異なる。 近距離LODは独立回転ホイールと車内シート付き。"
         },
         {
           "root": "van",
@@ -204,7 +204,7 @@
             "stunt"
           ],
           "state": "placed",
-          "note": "ステージにより交通の発生有無、距離によるLODが異なる。"
+          "note": "ステージにより交通の発生有無、距離によるLODが異なる。 近距離LODは独立回転ホイールと車内シート付き。"
         },
         {
           "root": "hatch",
@@ -214,7 +214,7 @@
             "ginza"
           ],
           "state": "placed",
-          "note": "車種の出現はステージの道路幅に応じて制限。"
+          "note": "車種の出現はステージの道路幅に応じて制限。 近距離LODは独立回転ホイールと車内シート付き。"
         },
         {
           "root": "wagon",
@@ -224,7 +224,7 @@
             "ginza"
           ],
           "state": "placed",
-          "note": "車種の出現はステージの道路幅に応じて制限。"
+          "note": "車種の出現はステージの道路幅に応じて制限。 近距離LODは独立回転ホイールと車内シート付き。"
         },
         {
           "root": "bus",
@@ -234,7 +234,7 @@
             "ginza"
           ],
           "state": "placed",
-          "note": "車種の出現はステージの道路幅に応じて制限。"
+          "note": "車種の出現はステージの道路幅に応じて制限。 近距離LODは独立回転ホイールと車内シート付き。"
         },
         {
           "root": "delivery",
@@ -244,7 +244,7 @@
             "ginza"
           ],
           "state": "placed",
-          "note": "車種の出現はステージの道路幅に応じて制限。"
+          "note": "車種の出現はステージの道路幅に応じて制限。 近距離LODは独立回転ホイールと車内シート付き。"
         }
       ]
     },
@@ -1108,7 +1108,7 @@
             "stunt"
           ],
           "state": "placed",
-          "note": "中央4台の共通寸法に合わせた装飾。残る異寸法の6台は未制作。"
+          "note": "中央4台の共通寸法に合わせた装飾。斜め4台と大型2台は別モデル。"
         },
         {
           "root": "arena_landing_strip",
@@ -1147,30 +1147,205 @@
           "note": ""
         }
       ]
+    },
+    {
+      "id": "ginza-repairs",
+      "label": "銀座の舗装修繕",
+      "source": "tools/build-ginza-repairs.py",
+      "gameGlb": "public/models/ginza-repairs.glb",
+      "items": [
+        {
+          "root": "ginza_utility_cut",
+          "label": "矩形の配管埋め戻し",
+          "stages": [
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "ginza_cold_patch",
+          "label": "穴埋め補修",
+          "stages": [
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "ginza_resurface_strip",
+          "label": "帯状の切削舗装",
+          "stages": [
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "ginza_crack_mosaic",
+          "label": "ひび割れた経年舗装",
+          "stages": [
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "arena-frames",
+      "label": "お台場の異寸法ジャンプ台",
+      "source": "tools/build-arena-frames.py",
+      "gameGlb": "public/models/arena-frames.glb",
+      "items": [
+        {
+          "root": "arena_diagonal_frame",
+          "label": "斜めジャンプ台の側面トラスと床下梁",
+          "stages": [
+            "stunt"
+          ],
+          "state": "placed",
+          "note": "斜め4台。"
+        },
+        {
+          "root": "arena_vault_frame",
+          "label": "大型ジャンプ台の三段支柱と背面補強",
+          "stages": [
+            "stunt"
+          ],
+          "state": "placed",
+          "note": "大型2台。"
+        }
+      ]
+    },
+    {
+      "id": "lakeside-kit",
+      "label": "箱根・富士の湖畔と吊橋",
+      "source": "tools/build-lakeside-kit.py",
+      "gameGlb": "public/models/lakeside-kit.glb",
+      "items": [
+        {
+          "root": "hakone_pullout",
+          "label": "排水溝・輪止め付き湖畔駐車区画",
+          "stages": [
+            "hakone"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "hakone_belvedere",
+          "label": "望遠鏡とベンチの展望デッキ",
+          "stages": [
+            "hakone"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "hakone_portal",
+          "label": "鋼製主塔・補強リブ・ケーブルサドル",
+          "stages": [
+            "hakone"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "hakone_anchor",
+          "label": "吊橋の定着ブロック・アンカーボルト",
+          "stages": [
+            "hakone"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "hakone_truss",
+          "label": "吊橋の補剛桁・床版",
+          "stages": [
+            "hakone"
+          ],
+          "state": "placed",
+          "note": "区間の中点が原点。"
+        },
+        {
+          "root": "hakone_main_cable",
+          "label": "吊橋の主索",
+          "stages": [
+            "hakone"
+          ],
+          "state": "placed",
+          "note": "区間の中点が原点。"
+        },
+        {
+          "root": "hakone_drop_cable",
+          "label": "吊橋の垂直吊材",
+          "stages": [
+            "hakone"
+          ],
+          "state": "placed",
+          "note": "区間の中点が原点。"
+        },
+        {
+          "root": "hakone_rail_post",
+          "label": "防護柵の支柱・反射板",
+          "stages": [
+            "hakone"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "hakone_rail_end",
+          "label": "防護柵の巻き込み端末",
+          "stages": [
+            "hakone"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "fuji_boardwalk",
+          "label": "積雪した湖岸の木道",
+          "stages": [
+            "fuji"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "fuji_ice_shelf",
+          "label": "湖岸の重なった氷板と吹き溜まり",
+          "stages": [
+            "fuji"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "fuji_reeds",
+          "label": "氷結湖の枯れガマ群落",
+          "stages": [
+            "fuji"
+          ],
+          "state": "placed",
+          "note": ""
+        }
+      ]
     }
   ],
   "backlog": {
     "tokyo": [],
-    "ginza": [
-      "路面補修テクスチャの区画差"
-    ],
-    "hakone": [
-      "湖畔の駐車・展望施設",
-      "吊橋の主塔・アンカー・補剛桁",
-      "ガードレールの端部と支柱"
-    ],
+    "ginza": [],
+    "hakone": [],
     "shonan": [],
     "wangan": [],
-    "fuji": [
-      "凍った水辺と遊歩道"
-    ],
-    "stunt": [
-      "ジャンプ台の支柱と裏面構造：残る異寸法6台（中央4台は配置済み）"
-    ],
+    "fuji": [],
+    "stunt": [],
     "common": [
-      "ホイールの独立回転と車内シート",
-      "LODごとのポリゴン数・材質数・VRAM計測",
-      "他エンジンのインポート試験：Unity・Unreal（Godot 4.7.2は個別GLB 107点の読込確認済み）",
+      "LOD別の実機GPUメモリ・描画負荷の計測（個別GLBの三角形数・材質数は集計済み）",
+      "他エンジンのインポート試験：Unity・Unreal（Godot 4.7.2は個別GLB 125点の読込確認済み）",
       "四季・天候・昼夜の配置検証",
       "低スペック端末でのFPS・フレーム時間計測"
     ]
@@ -1518,6 +1693,74 @@
       "assets": [
         "port-kit:arena_wheel_cabin",
         "port-kit:arena_wheel_bearing"
+      ]
+    },
+    {
+      "stage": "ginza",
+      "label": "路面補修テクスチャの区画差",
+      "assets": [
+        "ginza-repairs:ginza_utility_cut",
+        "ginza-repairs:ginza_cold_patch",
+        "ginza-repairs:ginza_resurface_strip",
+        "ginza-repairs:ginza_crack_mosaic"
+      ]
+    },
+    {
+      "stage": "stunt",
+      "label": "ジャンプ台10台の支柱と裏面構造",
+      "assets": [
+        "port-kit:arena_ramp_truss",
+        "arena-frames:arena_diagonal_frame",
+        "arena-frames:arena_vault_frame"
+      ]
+    },
+    {
+      "stage": "hakone",
+      "label": "湖畔の駐車・展望施設",
+      "assets": [
+        "lakeside-kit:hakone_pullout",
+        "lakeside-kit:hakone_belvedere"
+      ]
+    },
+    {
+      "stage": "hakone",
+      "label": "吊橋の主塔・アンカー・補剛桁",
+      "assets": [
+        "lakeside-kit:hakone_portal",
+        "lakeside-kit:hakone_anchor",
+        "lakeside-kit:hakone_truss",
+        "lakeside-kit:hakone_main_cable",
+        "lakeside-kit:hakone_drop_cable"
+      ]
+    },
+    {
+      "stage": "hakone",
+      "label": "ガードレールの端部と支柱",
+      "assets": [
+        "lakeside-kit:hakone_rail_end",
+        "lakeside-kit:hakone_rail_post"
+      ]
+    },
+    {
+      "stage": "fuji",
+      "label": "凍った水辺と遊歩道",
+      "assets": [
+        "lakeside-kit:fuji_boardwalk",
+        "lakeside-kit:fuji_ice_shelf",
+        "lakeside-kit:fuji_reeds"
+      ]
+    },
+    {
+      "stage": "common",
+      "label": "ホイールの独立回転と車内シート",
+      "assets": [
+        "traffic:sedan",
+        "traffic:sedan_taxi",
+        "traffic:van",
+        "traffic:hatch",
+        "traffic:wagon",
+        "traffic:bus",
+        "traffic:delivery"
       ]
     }
   ]

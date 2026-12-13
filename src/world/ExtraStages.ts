@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { BoostPad, BuildingBox, JumpRamp, RealRoadSegment, StageId } from '../types';
 import { WaterSurface } from './WaterSurface';
 import { mountPortCabins } from './PortWheel';
-import type { ScenicStage } from './ScenicKit';
+import { StageAssetKit, type ScenicStage } from './ScenicKit';
+import { arenaFramePlacements } from './ArenaFrames';
 
 export interface SplineSample {
   x: number;
@@ -883,6 +884,11 @@ function buildStuntStage(ctx: ExtraStageContext): void {
   for (const item of ramps) {
     addJumpRampMesh(ctx, item.r, item.col, item.ring);
   }
+
+  // Fetch only on this stage. The existing solid launch surfaces remain the fallback.
+  const frames = new StageAssetKit(ctx.root, 'arena-frames.glb', 'Blender / Odaiba launch frames');
+  ctx.addDispose(() => frames.dispose());
+  void frames.populate(arenaFramePlacements(ctx.jumpRamps));
 
   // Giant Slowly Rotating Neon Ferris Wheel overlooking Odaiba Harbor
   const wheelCenter = new THREE.Group();
