@@ -39,6 +39,10 @@ Open 自己ベスト from the title screen or driving HUD to compare each road v
 
 Use the **画質** selector on the title screen or in the HUD. **Performance (軽量)** lowers render resolution and shadow cost; **High (高精細)** is the desktop default, with SMAA edge smoothing; **Ultra (最高画質)** raises the render and shadow resolution with a GPU-size and pixel-budget cap. The setting applies immediately and is saved in the browser. The reworked asphalt and city facade materials are used in every mode.
 
+## City architecture
+
+Tokyo and Ginza share the same road layout and collisions as before, but the buildings now vary by district: brick station frontage, stepped offices, corner department stores, quieter low-rise blocks and planted courtyards. Shopfronts, overhangs, window arches, bollards and lane arrows use original, reusable geometry. Repeated pieces are instanced by material; this update does not use assets from the games that inspired it.
+
 ## Local Development
 
 ```bash
