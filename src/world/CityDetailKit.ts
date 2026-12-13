@@ -28,12 +28,12 @@ export function detailPoses(ginza: boolean) {
       add('SortBin', x, z - 14, yaw);
       add('StationHedge', x, z - 20, yaw);
       add('DrainSump', curb + side * .81, z - 15, yaw);
-      add('CastCover', x, z + 19, yaw);
+      add('CastCover', x, z + 19.5, yaw);
       if (side === block) {
         add('MetroStairs', x, z + 16, block > 0 ? Math.PI : 0);
       } else {
         add('ParkingGate', x, z + 16, yaw);
-        add('ParkingPay', x, z + 16 - side * 2.11, yaw);
+        add('ParkingPay', x, z + 16 - side * 2.20, yaw);
       }
       if (ginza) {
         add(block > 0 ? 'TaxiRank' : 'CycleRack', x, z - 23.7, yaw);
