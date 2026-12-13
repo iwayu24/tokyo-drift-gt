@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BoostPad, BuildingBox, JumpRamp, RealRoadSegment, StageId } from '../types';
 import { WaterSurface } from './WaterSurface';
+import { mountPortCabins } from './PortWheel';
 import type { ScenicStage } from './ScenicKit';
 
 export interface SplineSample {
@@ -14,6 +15,7 @@ export interface SplineSample {
 
 export interface ExtraStageContext {
   scene: THREE.Scene;
+  addDispose: (cleanup: () => void) => void;
   addScenic: (stage: ScenicStage, samples: SplineSample[], width: number, start: number) => void;
   root: THREE.Group;
   spawn: { x: number; z: number; heading: number };
@@ -904,6 +906,7 @@ function buildStuntStage(ctx: ExtraStageContext): void {
   ctx.geometries.push(wheelTorus.geometry, spokeGeo, podGeo);
   ctx.nightEmissiveMats.push(wheelRimMat, gondolaMat);
   wheelCenter.add(wheelTorus);
+  const pods: THREE.Mesh[] = [];
 
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
@@ -914,7 +917,11 @@ function buildStuntStage(ctx: ExtraStageContext): void {
     const pod = new THREE.Mesh(podGeo, gondolaMat);
     pod.position.set(Math.cos(a) * 60, Math.sin(a) * 60, 0);
     wheelCenter.add(pod);
+    pods.push(pod);
   }
+
+  const cabins = mountPortCabins(wheelCenter, pods);
+  ctx.addDispose(() => cabins.dispose());
 
   const legGeo = new THREE.CylinderGeometry(1.6, 2.2, 82, 8);
   const legMat = new THREE.MeshStandardMaterial({ color: 0xe6edf7, roughness: 0.4 });
@@ -930,5 +937,6 @@ function buildStuntStage(ctx: ExtraStageContext): void {
 
   ctx.addAnimatedUpdate((elapsed) => {
     wheelCenter.rotation.z = elapsed * 0.18;
+    cabins.update(wheelCenter.rotation.z);
   });
 }

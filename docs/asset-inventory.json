@@ -686,57 +686,491 @@
           "note": ""
         }
       ]
+    },
+    {
+      "id": "city-trees",
+      "label": "街路樹の樹種バリエーション",
+      "source": "tools/build-city-trees.py",
+      "gameGlb": "public/models/city-trees.glb",
+      "items": [
+        {
+          "root": "street_zelkova",
+          "label": "ケヤキ",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "street_ginkgo",
+          "label": "イチョウ",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "street_cherry",
+          "label": "桜",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "street_pine",
+          "label": "黒松",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "street_holly",
+          "label": "常緑低木",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "city-signals",
+      "label": "交差点の信号設備",
+      "source": "tools/build-city-signals.py",
+      "gameGlb": "public/models/city-signals.glb",
+      "items": [
+        {
+          "root": "signal_mast",
+          "label": "支持アーム付き信号柱",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "signal_head",
+          "label": "庇と三灯の信号灯器",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "alpine-kit",
+      "label": "山・雪・神社の造形",
+      "source": "tools/build-alpine-kit.py",
+      "gameGlb": "public/models/alpine-kit.glb",
+      "items": [
+        {
+          "root": "hakone_cedar",
+          "label": "箱根の杉",
+          "stages": [
+            "hakone"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "hakone_maple",
+          "label": "箱根の紅葉樹",
+          "stages": [
+            "hakone"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "hakone_rock_net",
+          "label": "落石防護ネット",
+          "stages": [
+            "hakone"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "fuji_gate_steps",
+          "label": "富士の鳥居と石段",
+          "stages": [
+            "fuji"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "fuji_temizu",
+          "label": "手水舎",
+          "stages": [
+            "fuji"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "fuji_frost_fir",
+          "label": "着雪した針葉樹",
+          "stages": [
+            "fuji"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "fuji_snow_bush",
+          "label": "雪の低木",
+          "stages": [
+            "fuji"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "fuji_lava_flow",
+          "label": "溶岩岩塊",
+          "stages": [
+            "fuji"
+          ],
+          "state": "placed",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "shonan-marina",
+      "label": "湘南の橋梁・展望・港湾",
+      "source": "tools/build-shonan-marina.py",
+      "gameGlb": "public/models/shonan-marina.glb",
+      "items": [
+        {
+          "root": "marina_lighthouse",
+          "label": "展望回廊付き灯台",
+          "stages": [
+            "shonan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "marina_terrace",
+          "label": "沿岸の展望テラス",
+          "stages": [
+            "shonan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "marina_girder",
+          "label": "橋桁と手すり",
+          "stages": [
+            "shonan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "marina_abutment",
+          "label": "道路橋の橋台",
+          "stages": [
+            "shonan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "marina_palm",
+          "label": "港湾のヤシ",
+          "stages": [
+            "shonan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "marina_dunes",
+          "label": "浜辺の植生",
+          "stages": [
+            "shonan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "marina_yacht",
+          "label": "ヨット",
+          "stages": [
+            "shonan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "marina_pontoon",
+          "label": "浮桟橋",
+          "stages": [
+            "shonan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "marina_fender",
+          "label": "防舷材",
+          "stages": [
+            "shonan"
+          ],
+          "state": "placed",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "urban-frontages",
+      "label": "都市の建物・屋上・商店の造形",
+      "source": "tools/build-urban-frontages.py",
+      "gameGlb": "public/models/urban-frontages.glb",
+      "items": [
+        {
+          "root": "RailWing",
+          "label": "駅舎の別ウィング",
+          "stages": [
+            "tokyo"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "RotaryGarden",
+          "label": "駅前ロータリーの環状植栽・灯具",
+          "stages": [
+            "tokyo"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "SkyPortico",
+          "label": "ピロティ・入口付き連絡橋",
+          "stages": [
+            "tokyo"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "AirPlant",
+          "label": "屋上機械室と空調ダクト",
+          "stages": [
+            "tokyo",
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "PearlFacade",
+          "label": "百貨店の真鍮スクリーン外装",
+          "stages": [
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "MarketAlley",
+          "label": "専門店2棟と路地",
+          "stages": [
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "CeramicShelf",
+          "label": "陶器の飾り棚",
+          "stages": [
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "LeatherDisplay",
+          "label": "鞄展示台",
+          "stages": [
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "KiroSign",
+          "label": "暖色のテナント看板",
+          "stages": [
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "AimuSign",
+          "label": "寒色のテナント看板",
+          "stages": [
+            "ginza"
+          ],
+          "state": "placed",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "port-kit",
+      "label": "湾岸のインフラとお台場のコース設備",
+      "source": "tools/build-port-kit.py",
+      "gameGlb": "public/models/port-kit.glb",
+      "items": [
+        {
+          "root": "port_etc_gate",
+          "label": "料金所のブースとゲート",
+          "stages": [
+            "wangan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "port_bridge_joint",
+          "label": "横桁・支承・伸縮継手",
+          "stages": [
+            "wangan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "port_escape_gallery",
+          "label": "トンネルの照明と退避通路",
+          "stages": [
+            "wangan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "port_cable_tower",
+          "label": "橋の主塔とケーブル",
+          "stages": [
+            "wangan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "port_freight_box",
+          "label": "港湾コンテナ",
+          "stages": [
+            "wangan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "port_quay_crane",
+          "label": "荷役クレーン",
+          "stages": [
+            "wangan"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "arena_ramp_truss",
+          "label": "中央ジャンプ台の裏面補強トラス",
+          "stages": [
+            "stunt"
+          ],
+          "state": "placed",
+          "note": "中央4台の共通寸法に合わせた装飾。残る異寸法の6台は未制作。"
+        },
+        {
+          "root": "arena_landing_strip",
+          "label": "着地誘導灯",
+          "stages": [
+            "stunt"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "arena_ring_halo",
+          "label": "中央リング",
+          "stages": [
+            "stunt"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "arena_wheel_cabin",
+          "label": "観覧車ゴンドラ",
+          "stages": [
+            "stunt"
+          ],
+          "state": "placed",
+          "note": ""
+        },
+        {
+          "root": "arena_wheel_bearing",
+          "label": "観覧車の軸受部",
+          "stages": [
+            "stunt"
+          ],
+          "state": "placed",
+          "note": ""
+        }
+      ]
     }
   ],
   "backlog": {
-    "tokyo": [
-      "駅舎の別ウィングと駅前ロータリー",
-      "連絡橋・ピロティ・エントランス",
-      "信号灯と実寸支柱",
-      "街路樹の樹種違い",
-      "ビル屋上機械室とダクト"
-    ],
+    "tokyo": [],
     "ginza": [
-      "百貨店の別ファサード",
-      "ショーウィンドウ用の商品・什器バリエーション",
-      "間口の狭い専門店・路地裏",
-      "文字・照明の違うテナント看板",
       "路面補修テクスチャの区画差"
     ],
     "hakone": [
       "湖畔の駐車・展望施設",
       "吊橋の主塔・アンカー・補剛桁",
-      "ガードレールの端部と支柱",
-      "杉・紅葉・斜面の落石ネット"
+      "ガードレールの端部と支柱"
     ],
-    "shonan": [
-      "灯台・展望テラス",
-      "橋梁の桁・橋台・手すり",
-      "ヤシ・沿岸植生",
-      "ヨット・桟橋・防舷材（係船柱は制作・配置済み）"
-    ],
-    "wangan": [
-      "料金所のブースとゲート",
-      "高架橋の桁・支承・伸縮継手",
-      "トンネルの照明と退避通路",
-      "橋の主塔・ケーブル",
-      "港湾コンテナとクレーン"
-    ],
+    "shonan": [],
+    "wangan": [],
     "fuji": [
-      "鳥居・石段・手水舎",
-      "雪をかぶった樹木と低木",
-      "凍った水辺と遊歩道",
-      "山肌の岩塊・溶岩地形の近景"
+      "凍った水辺と遊歩道"
     ],
     "stunt": [
-      "ジャンプ台の支柱と裏面構造",
-      "着地誘導灯と中央リング",
-      "観覧車のゴンドラと軸受部"
+      "ジャンプ台の支柱と裏面構造：残る異寸法6台（中央4台は配置済み）"
     ],
     "common": [
       "ホイールの独立回転と車内シート",
       "LODごとのポリゴン数・材質数・VRAM計測",
-      "他エンジンのインポート試験：Unity・Unreal（Godot 4.7.2は個別GLB 62点の読込確認済み）",
+      "他エンジンのインポート試験：Unity・Unreal（Godot 4.7.2は個別GLB 107点の読込確認済み）",
       "四季・天候・昼夜の配置検証",
       "低スペック端末でのFPS・フレーム時間計測"
     ]
@@ -896,6 +1330,194 @@
         "traffic:wagon",
         "traffic:bus",
         "traffic:delivery"
+      ]
+    },
+    {
+      "stage": "tokyo",
+      "label": "街路樹の樹種違い",
+      "assets": [
+        "city-trees:street_zelkova",
+        "city-trees:street_ginkgo",
+        "city-trees:street_cherry",
+        "city-trees:street_pine",
+        "city-trees:street_holly"
+      ]
+    },
+    {
+      "stage": "tokyo",
+      "label": "信号灯と実寸支柱",
+      "assets": [
+        "city-signals:signal_head",
+        "city-signals:signal_mast"
+      ]
+    },
+    {
+      "stage": "hakone",
+      "label": "杉・紅葉・斜面の落石ネット",
+      "assets": [
+        "alpine-kit:hakone_cedar",
+        "alpine-kit:hakone_maple",
+        "alpine-kit:hakone_rock_net"
+      ]
+    },
+    {
+      "stage": "fuji",
+      "label": "鳥居・石段・手水舎",
+      "assets": [
+        "alpine-kit:fuji_gate_steps",
+        "alpine-kit:fuji_temizu"
+      ]
+    },
+    {
+      "stage": "fuji",
+      "label": "雪をかぶった樹木と低木",
+      "assets": [
+        "alpine-kit:fuji_frost_fir",
+        "alpine-kit:fuji_snow_bush"
+      ]
+    },
+    {
+      "stage": "fuji",
+      "label": "山肌の岩塊・溶岩地形の近景",
+      "assets": [
+        "alpine-kit:fuji_lava_flow"
+      ]
+    },
+    {
+      "stage": "shonan",
+      "label": "灯台・展望テラス",
+      "assets": [
+        "shonan-marina:marina_lighthouse",
+        "shonan-marina:marina_terrace"
+      ]
+    },
+    {
+      "stage": "shonan",
+      "label": "橋梁の桁・橋台・手すり",
+      "assets": [
+        "shonan-marina:marina_girder",
+        "shonan-marina:marina_abutment"
+      ]
+    },
+    {
+      "stage": "shonan",
+      "label": "ヤシ・沿岸植生",
+      "assets": [
+        "shonan-marina:marina_palm",
+        "shonan-marina:marina_dunes"
+      ]
+    },
+    {
+      "stage": "shonan",
+      "label": "ヨット・桟橋・防舷材（係船柱は制作・配置済み）",
+      "assets": [
+        "shonan-marina:marina_yacht",
+        "shonan-marina:marina_pontoon",
+        "shonan-marina:marina_fender"
+      ]
+    },
+    {
+      "stage": "tokyo",
+      "label": "駅舎の別ウィングと駅前ロータリー",
+      "assets": [
+        "urban-frontages:RailWing",
+        "urban-frontages:RotaryGarden"
+      ]
+    },
+    {
+      "stage": "tokyo",
+      "label": "連絡橋・ピロティ・エントランス",
+      "assets": [
+        "urban-frontages:SkyPortico"
+      ]
+    },
+    {
+      "stage": "tokyo",
+      "label": "ビル屋上機械室とダクト",
+      "assets": [
+        "urban-frontages:AirPlant"
+      ]
+    },
+    {
+      "stage": "ginza",
+      "label": "百貨店の別ファサード",
+      "assets": [
+        "urban-frontages:PearlFacade"
+      ]
+    },
+    {
+      "stage": "ginza",
+      "label": "ショーウィンドウ用の商品・什器バリエーション",
+      "assets": [
+        "urban-frontages:CeramicShelf",
+        "urban-frontages:LeatherDisplay"
+      ]
+    },
+    {
+      "stage": "ginza",
+      "label": "間口の狭い専門店・路地裏",
+      "assets": [
+        "urban-frontages:MarketAlley"
+      ]
+    },
+    {
+      "stage": "ginza",
+      "label": "文字・照明の違うテナント看板",
+      "assets": [
+        "urban-frontages:KiroSign",
+        "urban-frontages:AimuSign"
+      ]
+    },
+    {
+      "stage": "wangan",
+      "label": "料金所のブースとゲート",
+      "assets": [
+        "port-kit:port_etc_gate"
+      ]
+    },
+    {
+      "stage": "wangan",
+      "label": "高架橋の桁・支承・伸縮継手",
+      "assets": [
+        "port-kit:port_bridge_joint"
+      ]
+    },
+    {
+      "stage": "wangan",
+      "label": "トンネルの照明と退避通路",
+      "assets": [
+        "port-kit:port_escape_gallery"
+      ]
+    },
+    {
+      "stage": "wangan",
+      "label": "橋の主塔・ケーブル",
+      "assets": [
+        "port-kit:port_cable_tower"
+      ]
+    },
+    {
+      "stage": "wangan",
+      "label": "港湾コンテナとクレーン",
+      "assets": [
+        "port-kit:port_freight_box",
+        "port-kit:port_quay_crane"
+      ]
+    },
+    {
+      "stage": "stunt",
+      "label": "着地誘導灯と中央リング",
+      "assets": [
+        "port-kit:arena_landing_strip",
+        "port-kit:arena_ring_halo"
+      ]
+    },
+    {
+      "stage": "stunt",
+      "label": "観覧車のゴンドラと軸受部",
+      "assets": [
+        "port-kit:arena_wheel_cabin",
+        "port-kit:arena_wheel_bearing"
       ]
     }
   ]

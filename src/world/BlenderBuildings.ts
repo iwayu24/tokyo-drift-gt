@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { addUrbanFrontages } from './UrbanFrontages.ts';
 
 type Model = 'AsterTower' | 'NagiArcade' | 'TokiHall' | 'MidoriCourt';
 type Landmark = readonly [name: Model, x: number, z: number, quarterTurns: number];
@@ -96,6 +97,7 @@ export async function loadBlenderBuildings(
     // Commit in one turn, only after every model has decoded successfully.
     replaceFallback();
     sink.root.add(...batches);
+    void addUrbanFrontages(sink, sites);
   } catch {
     dispose(); // Retain the existing complete procedural streetscape on network/decoder failure.
   } finally {
